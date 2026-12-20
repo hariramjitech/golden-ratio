@@ -1,0 +1,67 @@
+/**
+ * Curated open-source (SIL Open Font License) font pairings via Google Fonts.
+ * Every font listed here is free for personal and commercial use.
+ */
+
+export const FONT_PAIRINGS = [
+  {
+    id: 'editorial-serif',
+    name: 'Archival Serif',
+    mood: 'Museum monograph, editorial essays, architecture',
+    displayFamily: "'Fraunces', Georgia, serif",
+    bodyFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+    monoFamily: "'JetBrains Mono', monospace",
+    displayName: 'Fraunces',
+    bodyName: 'Plus Jakarta Sans',
+    displayWeight: 600,
+    recommendedRatio: 1.618,
+  },
+  {
+    id: 'swiss-instrument',
+    name: 'Instrument Modern',
+    mood: 'Cultural posters, design journals, refined brands',
+    displayFamily: "'Instrument Serif', Georgia, serif",
+    bodyFamily: "'Inter', system-ui, sans-serif",
+    monoFamily: "'JetBrains Mono', monospace",
+    displayName: 'Instrument Serif',
+    bodyName: 'Inter',
+    displayWeight: 400,
+    recommendedRatio: 1.618,
+  },
+  {
+    id: 'neo-grotesk',
+    name: 'Studio Grotesk',
+    mood: 'Product systems, exhibitions, architectural signage',
+    displayFamily: "'Space Grotesk', system-ui, sans-serif",
+    bodyFamily: "'Work Sans', system-ui, sans-serif",
+    monoFamily: "'JetBrains Mono', monospace",
+    displayName: 'Space Grotesk',
+    bodyName: 'Work Sans',
+    displayWeight: 600,
+    recommendedRatio: 1.414,
+  },
+  {
+    id: 'classical-press',
+    name: 'Classical Press',
+    mood: 'Luxury print, book jackets, typographic posters',
+    displayFamily: "'Playfair Display', Georgia, serif",
+    bodyFamily: "'Inter', system-ui, sans-serif",
+    monoFamily: "'JetBrains Mono', monospace",
+    displayName: 'Playfair Display',
+    bodyName: 'Inter',
+    displayWeight: 700,
+    recommendedRatio: 1.5,
+  },
+  {
+    id: 'avant-garde',
+    name: 'Avant Exhibition',
+    mood: 'Experimental posters, festivals, kinetic identity',
+    displayFamily: "'Syne', system-ui, sans-serif",
+    bodyFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+    monoFamily: "'JetBrains Mono', monospace",
+    displayName: 'Syne',
+    bodyName: 'Plus Jakarta Sans',
+    displayWeight: 700,
+    recommendedRatio: 1.333,
+  },
+];

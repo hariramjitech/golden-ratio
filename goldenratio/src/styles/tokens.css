@@ -1,0 +1,63 @@
+/* ───────────────────────────────────────────────────────────────────────────
+ * PHI Atelier — Architectural Design Tokens
+ * Warm archival vellum palette with drafting ink, brass phi rules, and vermilion.
+ * ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Core Surfaces */
+  --paper: #f6f3ec;
+  --paper-elevated: #fcfaf5;
+  --paper-sunk: #ece6d9;
+  --surface-card: #ffffff;
+
+  /* Ink & Hierarchy */
+  --ink: #181615;
+  --ink-secondary: #4a453f;
+  --ink-muted: #6e675e;
+  --ink-inverse: #f6f3ec;
+
+  /* Drafting Hairlines */
+  --rule: #d5cec0;
+  --rule-strong: #b8af9e;
+  --rule-subtle: #e5dfd2;
+
+  /* Accents */
+  --accent: #b84a27;
+  --accent-hover: #9e3d1e;
+  --accent-soft: #f4e2da;
+  --brass: #926f34;
+  --brass-soft: #efe7d5;
+  --forest: #1f4e46;
+  --forest-soft: #dceae6;
+  --danger: #9e2a2b;
+  --danger-soft: #f6dddd;
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Golden Ratio Spacing Scale (base = 16px, φ ≈ 1.618) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 13px;
+  --space-4: 21px;
+  --space-5: 34px;
+  --space-6: 55px;
+  --space-7: 89px;
+
+  /* Radii — crisp editorial geometry */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-draft: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-draft);
+  --transition-med: 280ms var(--ease-draft);
+
+  /* Layout */
+  --container-max: 1360px;
+  --header-height: 64px;
+}
