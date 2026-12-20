@@ -3,6 +3,7 @@ import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import OverviewSection from './components/overview/OverviewSection';
 import ImageLab from './components/image-lab/ImageLab';
+import TypeScaleLab from './components/type-scale/TypeScaleLab';
 import Toast from './components/shared/Toast';
 
 export default function App() {
@@ -30,7 +31,8 @@ export default function App() {
       <main className="app-main">
         {activeTab === 'overview' && <OverviewSection onSelectTab={handleSelectTab} />}
         {activeTab === 'image-lab' && <ImageLab onNotify={showToast} />}
-        {activeTab !== 'overview' && activeTab !== 'image-lab' && (
+        {activeTab === 'type-scale' && <TypeScaleLab onNotify={showToast} />}
+        {activeTab !== 'overview' && activeTab !== 'image-lab' && activeTab !== 'type-scale' && (
           <div className="panel">
             <div className="panel__body">
               <p>Loading studio module: {activeTab}</p>
