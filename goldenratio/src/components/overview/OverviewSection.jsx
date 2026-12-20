@@ -1,82 +1,71 @@
-import { ArrowRight, Image, Layers, Palette, Type } from 'lucide-react';
+import { ArrowRight, Image, Palette, Type } from 'lucide-react';
 import GoldenOverlaySvg from '../shared/GoldenOverlaySvg';
 
 const STUDIOS = [
   {
-    id: 'image-lab',
-    num: 'PLATE 01',
-    title: 'Image Ratio Checker',
-    desc: 'Inspect any photo with a live Golden Spiral, Phi Grid, or diagonal armature. Measure exact ratio match, crop to 1.618:1, and learn how to shoot in φ.',
-    cta: 'Open Image Lab',
-    Icon: Image,
-  },
-  {
     id: 'type-scale',
-    num: 'PLATE 02',
+    num: '01',
     title: 'Font Size Calculator',
-    desc: 'Enter your base font size and step up or down with + / − controls. Auto-compute Display, H1–H3, Subtitle, Body, and Caption with CSS/Tailwind export.',
+    desc: 'Enter the one font size you already know (like H1 = 50px or Body = 24px). Instantly get the +5 larger and −5 smaller Golden Ratio sizes with formulas.',
     cta: 'Open Type Scale',
     Icon: Type,
   },
   {
-    id: 'poster-studio',
-    num: 'PLATE 03',
-    title: 'Poster Design Studio',
-    desc: 'Compose exhibition-grade posters locked to Golden Ratio grids (1:1.618, 1.618:1, A-series). Customize copy, color, type, and export crisp high-res PNGs.',
-    cta: 'Open Poster Studio',
-    Icon: Layers,
+    id: 'image-lab',
+    num: '02',
+    title: 'Image Ratio Checker',
+    desc: 'Upload any photo, overlay the Golden Spiral or Phi Grid, check how close it is to 1.618:1, and export a clean cropped PNG.',
+    cta: 'Open Image Checker',
+    Icon: Image,
   },
   {
     id: 'design-lab',
-    num: 'PLATE 04',
-    title: 'Color & Design Lab',
-    desc: 'Generate Golden Angle (137.5°) and classic color harmonies, verify WCAG AA/AAA contrast with one-click auto-fix, and audition open-source font pairings.',
-    cta: 'Open Design Lab',
+    num: '03',
+    title: 'Color & Open Fonts',
+    desc: 'Browse the print swatch book (HEX, RGB, CMYK), preview free open-source fonts with your own text, check WCAG contrast, and build color harmonies.',
+    cta: 'Open Color & Fonts',
     Icon: Palette,
   },
 ];
 
 export default function OverviewSection({ onSelectTab }) {
   return (
-    <section aria-label="Golden Ratio Atelier Overview">
+    <section aria-label="Golden Ratio Workbench Overview">
       <div className="hero">
         <div className="hero__copy">
           <div>
             <div className="plate-eyebrow">
-              <span>MONOGRAPH 1.618</span>
-              <span>·</span>
-              <span>OPEN DESIGN INSTRUMENTS</span>
+              <span>GOLDEN RATIO · 1 : 1.618</span>
             </div>
             <h1 className="hero__headline">
-              Proportion is the quiet <em>architecture</em> of good design.
+              Pick one size. Get the <em>rest</em> in harmony.
             </h1>
             <p className="hero__lead">
-              A complete, no-signup drafting workbench built around the Golden Ratio
-              (<strong>φ ≈ 1.618</strong>). Audit photographs, calculate modular typography scales,
-              compose balanced posters, and test color correlation &amp; WCAG contrast right in your
-              browser.
+              A simple, free workbench built around the Golden Ratio (<strong>φ = 1.618</strong>).
+              Stop guessing font sizes, check photo composition, pick print-ready color codes, and
+              test open-source fonts — no signup required.
             </p>
             <div className="hero__actions">
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={() => onSelectTab('image-lab')}
-              >
-                Check an Image <ArrowRight size={15} />
-              </button>
-              <button
-                type="button"
-                className="btn"
                 onClick={() => onSelectTab('type-scale')}
               >
-                Calculate Font Scale
+                Calculate Font Sizes <ArrowRight size={15} />
               </button>
               <button
                 type="button"
                 className="btn"
-                onClick={() => onSelectTab('poster-studio')}
+                onClick={() => onSelectTab('image-lab')}
               >
-                Design a Poster
+                Check an Image
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => onSelectTab('design-lab')}
+              >
+                Colors &amp; Fonts
               </button>
             </div>
           </div>
@@ -84,23 +73,23 @@ export default function OverviewSection({ onSelectTab }) {
           <div className="hero__stats">
             <div>
               <div className="stat-val">1.618</div>
-              <div className="stat-lbl">Phi (φ) constant</div>
+              <div className="stat-lbl">Phi (φ) ratio</div>
             </div>
             <div>
-              <div className="stat-val">61.8 / 38.2</div>
-              <div className="stat-lbl">Golden split (%)</div>
+              <div className="stat-val">±5 Steps</div>
+              <div className="stat-lbl">Up &amp; down scale</div>
             </div>
             <div>
-              <div className="stat-val">137.5°</div>
-              <div className="stat-lbl">Golden hue angle</div>
+              <div className="stat-val">Free</div>
+              <div className="stat-lbl">No login needed</div>
             </div>
           </div>
         </div>
 
         <aside className="hero__diagram" aria-label="Golden Spiral architectural diagram">
           <div className="hero__diagram-top">
-            <span>FIG. 01 — GOLDEN RECTANGLE</span>
-            <span>a / b = (a + b) / a = φ</span>
+            <span>GOLDEN RECTANGLE</span>
+            <span>a / b = 1.618</span>
           </div>
 
           <div className="hero__diagram-svg">
@@ -115,13 +104,13 @@ export default function OverviewSection({ onSelectTab }) {
           </div>
 
           <div className="hero__diagram-top">
-            <span>0.618 × W · MAJOR FIELD</span>
-            <span>0.382 × W · COUNTER</span>
+            <span>61.8% MAJOR</span>
+            <span>38.2% MINOR</span>
           </div>
         </aside>
       </div>
 
-      <div className="studio-grid">
+      <div className="studio-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
         {STUDIOS.map((studio) => {
           const { Icon } = studio;
           return (

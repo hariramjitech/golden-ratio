@@ -1,9 +1,8 @@
 const NAV_ITEMS = [
   { id: 'overview', index: 'φ', label: 'Overview' },
-  { id: 'image-lab', index: '01', label: 'Image Lab' },
-  { id: 'type-scale', index: '02', label: 'Type Scale' },
-  { id: 'poster-studio', index: '03', label: 'Poster Studio' },
-  { id: 'design-lab', index: '04', label: 'Design Lab' },
+  { id: 'type-scale', index: '01', label: 'Type Scale' },
+  { id: 'image-lab', index: '02', label: 'Image Checker' },
+  { id: 'design-lab', index: '03', label: 'Color & Fonts' },
 ];
 
 export default function Header({ activeTab, onSelectTab }) {
@@ -21,11 +20,11 @@ export default function Header({ activeTab, onSelectTab }) {
           </span>
           <span className="brand-mark__text">
             <span className="brand-mark__name">PHI Atelier</span>
-            <span className="brand-mark__sub">1 : 1.618033</span>
+            <span className="brand-mark__sub">1 : 1.618</span>
           </span>
         </button>
 
-        <nav className="site-nav" aria-label="Primary workbench navigation">
+        <nav className="site-nav" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -43,9 +42,9 @@ export default function Header({ activeTab, onSelectTab }) {
           })}
         </nav>
 
-        <div className="header-badge" title="All tools run locally in your browser">
+        <div className="header-badge" title="No login required — runs locally in your browser">
           <span className="header-badge__dot" aria-hidden="true" />
-          <span>No login · Local</span>
+          <span>No login</span>
         </div>
       </div>
     </header>
