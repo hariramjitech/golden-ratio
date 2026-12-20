@@ -83,6 +83,80 @@ export function roundToStep(value, mode = 'exact') {
 }
 
 /**
+ * Generates an iterative ±N Golden Ratio chain from any anchor value (e.g. H1 = 50px).
+ * Each positive step multiplies the previous value by `ratio` (prev * φ);
+ * each negative step divides the previous value by `ratio` (prev / φ).
+ *
+ * @param {number} anchorValue
+ * @param {number} ratio
+ * @param {number} stepsUp
+ * @param {number} stepsDown
+ * @param {'exact' | 'half' | 'whole'} rounding
+ */
+export function calculateGoldenChain(
+  anchorValue,
+  ratio = PHI,
+  stepsUp = 5,
+  stepsDown = 5,
+  rounding = 'exact',
+) {
+  const safeAnchor = Number.isFinite(anchorValue) && anchorValue > 0 ? anchorValue : 50;
+  const safeRatio = Number.isFinite(ratio) && ratio > 0 ? ratio : PHI;
+  const upCount = Math.max(0, Math.min(10, Math.round(stepsUp)));
+  const downCount = Math.max(0, Math.min(10, Math.round(stepsDown)));
+
+  const positiveSteps = [];
+  let currentUp = safeAnchor;
+  for (let i = 1; i <= upCount; i += 1) {
+    const prevRaw = currentUp;
+    currentUp = currentUp * safeRatio;
+    const rounded = roundToStep(currentUp, rounding);
+    positiveSteps.push({
+      step: i,
+      label: `+${i}`,
+      value: rounded,
+      rawValue: currentUp,
+      rem: Math.round((rounded / 16) * 1000) / 1000,
+      formula: `${roundToStep(prevRaw, 'exact')} × ${safeRatio.toFixed(3)}`,
+      isAnchor: false,
+      direction: 'up',
+    });
+  }
+
+  const anchorRow = {
+    step: 0,
+    label: '0 (Anchor)',
+    value: roundToStep(safeAnchor, rounding),
+    rawValue: safeAnchor,
+    rem: Math.round((roundToStep(safeAnchor, rounding) / 16) * 1000) / 1000,
+    formula: 'Given base value',
+    isAnchor: true,
+    direction: 'anchor',
+  };
+
+  const negativeSteps = [];
+  let currentDown = safeAnchor;
+  for (let i = 1; i <= downCount; i += 1) {
+    const prevRaw = currentDown;
+    currentDown = currentDown / safeRatio;
+    const rounded = roundToStep(currentDown, rounding);
+    negativeSteps.push({
+      step: -i,
+      label: `-${i}`,
+      value: rounded,
+      rawValue: currentDown,
+      rem: Math.round((rounded / 16) * 1000) / 1000,
+      formula: `${roundToStep(prevRaw, 'exact')} ÷ ${safeRatio.toFixed(3)}`,
+      isAnchor: false,
+      direction: 'down',
+    });
+  }
+
+  // Ordered largest (+5) down to smallest (-5)
+  return [...positiveSteps.reverse(), anchorRow, ...negativeSteps];
+}
+
+/**
  * Generates a typographic scale table around a base font size and ratio.
  *
  * @param {number} basePx
