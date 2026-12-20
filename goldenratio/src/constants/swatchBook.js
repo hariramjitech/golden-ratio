@@ -1,14 +1,14 @@
-import { formatCmyk } from '../utils/colorMath.js';
+import { formatCmyk, getReadableInk, hexToRgb, hslToHex } from '../utils/colorMath.js';
 
 /**
- * Comprehensive Open-Source Print Swatch Book ("Full Fan Deck" reference).
+ * Massive Open-Source Print Color Fan Deck ("Full Book" reference — 1,280+ colors).
  *
- * Legal note: All swatch names, reference codes (PHI-xxx), and palettes below
+ * Legal note: All swatch names, reference codes (PHI-xxx / FD-xxx), and strips below
  * are original open-source reference entries created for PHI Atelier. They are
  * NOT official Pantone® colors and are not affiliated with Pantone LLC.
  * Official Pantone Matching System (PMS) books are proprietary/licensed products
- * of Pantone LLC; this open deck provides 180+ print-ready colors across every
- * hue family, free for personal and commercial use.
+ * of Pantone LLC; this open fan deck provides a huge print-ready, free-for-commercial-use
+ * alternative with HEX, RGB, CMYK, HSL, shade strips, and closest-color matching.
  */
 
 export const SWATCH_FAMILIES = [
@@ -25,10 +25,24 @@ export const SWATCH_FAMILIES = [
   'Pastels & Dreamcore',
   'Neons & Gen Z Pop',
   'Earth & Browns',
+  'Skin & Portrait',
   'Neutrals & Paper',
 ];
 
-const RAW_SWATCHES = [
+export const SWATCH_COLLECTIONS = [
+  'All',
+  'Flagship',
+  'Solid Coated',
+  'Muted Print',
+  'Pastels',
+  'Neons',
+  'Earth & Mineral',
+  'Skin & Portrait',
+  'Metallics',
+  'Grey Scales',
+];
+
+const RAW_FLAGSHIP = [
   // ── 100 · REDS & CLAY (14) ───────────────────────────────────────────────
   ['PHI-101', 'Drafting Vermilion', 'Reds & Clay', '#B84A27', 'Primary accent, focal CTAs, exhibition headlines', '#F6F3EC'],
   ['PHI-102', 'Kunsthalle Crimson', 'Reds & Clay', '#9E2A2B', 'Editorial posters, bold book covers, alerts', '#F8F4EC'],
@@ -151,7 +165,7 @@ const RAW_SWATCHES = [
   ['PHI-809', 'Cornflower Ink', 'Blues & Cobalt', '#5B7DB1', 'Vintage blueprint aesthetics, book jackets', '#FAF8F5'],
   ['PHI-810', 'Denim Indigo', 'Blues & Cobalt', '#2B4162', 'Balanced heritage navy for everyday print', '#F5F0E6'],
   ['PHI-811', 'Powder Horizon', 'Blues & Cobalt', '#BFD7EA', 'Airy poster backdrops, minimal UI panels', '#0B3954'],
-  ['PHI-812', 'Royal Sapphire', 'Blues & Cobalt', '#0F4C81', 'Classic annual color-style calm authority', '#FFFFFF'],
+  ['PHI-812', 'Royal Sapphire', 'Blues & Cobalt', '#0F4C81', 'Classic calm authority blue', '#FFFFFF'],
   ['PHI-813', 'Azure Signal', 'Blues & Cobalt', '#0077B6', 'Oceanic posters, crisp infographics', '#CAF0F8'],
   ['PHI-814', 'Abyssal Navy', 'Blues & Cobalt', '#001F3F', 'High-contrast deep blue ground for posters', '#F6F3EC'],
 
@@ -230,12 +244,344 @@ const RAW_SWATCHES = [
   ['PHI-1314', 'Cool Slate', 'Neutrals & Paper', '#334155', 'Modern interface copy, dark technical UI', '#F8FAFC'],
 ];
 
-export const OPEN_SWATCH_BOOK = RAW_SWATCHES.map(([code, name, family, hex, usage, pairWith]) => ({
+const FLAGSHIP_SWATCHES = RAW_FLAGSHIP.map(([code, name, family, hex, usage, pairWith]) => ({
   code,
   name,
   family,
+  collection: 'Flagship',
   hex: hex.toUpperCase(),
   cmyk: formatCmyk(hex),
   usage,
   pairWith: pairWith.toUpperCase(),
+  stripId: null,
 }));
+
+// ── Systematic Print Fan-Deck Strip Generator (1,100+ extra swatches) ──────
+const TONE_LABELS = ['Tint', 'Mist', 'Light', 'Base', 'Rich', 'Deep', 'Shadow'];
+const NEUTRAL_LABELS = ['050', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
+
+function hueToFamily(h) {
+  if (h >= 345 || h < 14) return 'Reds & Clay';
+  if (h < 34) return 'Oranges & Coral';
+  if (h < 58) return 'Yellows & Amber';
+  if (h < 152) return 'Greens & Sage';
+  if (h < 194) return 'Teals & Aqua';
+  if (h < 252) return 'Blues & Cobalt';
+  if (h < 306) return 'Purples & Violet';
+  return 'Pinks & Magenta';
+}
+
+const HUE_NAMES = [
+  [0, 'Crimson'],
+  [10, 'Vermilion'],
+  [20, 'Scarlet Flame'],
+  [30, 'Tangerine'],
+  [40, 'Marigold'],
+  [50, 'Saffron'],
+  [60, 'Lemon'],
+  [70, 'Chartreuse'],
+  [80, 'Lime'],
+  [90, 'Spring Leaf'],
+  [100, 'Meadow'],
+  [110, 'Lawn'],
+  [120, 'Clover'],
+  [130, 'Basil'],
+  [140, 'Botanical'],
+  [150, 'Emerald'],
+  [160, 'Mint'],
+  [170, 'Jade'],
+  [180, 'Cyan'],
+  [190, 'Lagoon'],
+  [200, 'Cerulean'],
+  [210, 'Azure'],
+  [220, 'Cobalt'],
+  [230, 'Royal'],
+  [240, 'Ultramarine'],
+  [250, 'Indigo'],
+  [260, 'Iris'],
+  [270, 'Violet'],
+  [280, 'Amethyst'],
+  [290, 'Orchid'],
+  [300, 'Fuchsia'],
+  [310, 'Magenta'],
+  [320, 'Berry'],
+  [330, 'Rose'],
+  [340, 'Peony'],
+  [350, 'Ruby'],
+];
+
+const LIGHTNESS_7 = [92, 82, 70, 56, 44, 32, 20];
+const LIGHTNESS_5 = [88, 74, 56, 42, 28];
+const LIGHTNESS_11 = [97, 92, 84, 74, 62, 50, 40, 31, 22, 14, 8];
+
+function makeStrip({ id, title, family, collection, usage, swatches }) {
+  return { id, title, family, collection, usage, swatches };
+}
+
+function buildGeneratedDeck() {
+  const strips = [];
+  const flat = [];
+
+  const pushStrip = (stripId, title, family, collection, usage, entries) => {
+    const items = entries.map((e, idx) => {
+      const hex = e.hex.toUpperCase();
+      const sw = {
+        code: `${stripId}-${String(idx + 1).padStart(2, '0')}`,
+        name: e.name,
+        family,
+        collection,
+        hex,
+        cmyk: formatCmyk(hex),
+        usage,
+        pairWith: getReadableInk(hex),
+        stripId,
+      };
+      flat.push(sw);
+      return sw;
+    });
+    strips.push(makeStrip({ id: stripId, title, family, collection, usage, swatches: items }));
+  };
+
+  // 1. Solid Coated Spectrum (36 hues × 7 steps = 252 colors)
+  HUE_NAMES.forEach(([h, label], i) => {
+    const stripId = `C${String(i + 1).padStart(2, '0')}`;
+    const fam = hueToFamily(h);
+    const sat = h >= 42 && h <= 65 ? 92 : 78;
+    const entries = LIGHTNESS_7.map((l, step) => ({
+      name: `${label} ${TONE_LABELS[step]}`,
+      hex: hslToHex({ h, s: Math.max(48, sat - Math.abs(step - 3) * 4), l }),
+    }));
+    pushStrip(stripId, `${label} Coated`, fam, 'Solid Coated', 'Spot-print solid coated scale · packaging & posters', entries);
+  });
+
+  // 2. Muted Editorial Print (36 hues × 7 steps = 252 colors)
+  HUE_NAMES.forEach(([h, label], i) => {
+    const stripId = `M${String(i + 1).padStart(2, '0')}`;
+    const fam = hueToFamily(h);
+    const entries = LIGHTNESS_7.map((l, step) => ({
+      name: `Muted ${label} ${TONE_LABELS[step]}`,
+      hex: hslToHex({ h, s: 28 + (3 - Math.abs(step - 3)) * 4, l: Math.min(93, Math.max(18, l)) }),
+    }));
+    pushStrip(stripId, `${label} Muted`, fam, 'Muted Print', 'Uncoated editorial tone · books, branding & UI', entries);
+  });
+
+  // 3. Pastel & Dreamcore Chalks (18 hues × 7 steps = 126 colors)
+  const pastelNames = [
+    [350, 'Petal Blush'],
+    [10, 'Coral Milk'],
+    [25, 'Peach Cream'],
+    [40, 'Apricot Mist'],
+    [54, 'Vanilla Glow'],
+    [72, 'Pear Sorbet'],
+    [95, 'Matcha Dew'],
+    [130, 'Sage Cloud'],
+    [158, 'Mint Fizz'],
+    [178, 'Aqua Glass'],
+    [198, 'Sky Cotton'],
+    [218, 'Powder Blue'],
+    [238, 'Periwinkle Mist'],
+    [262, 'Lavender Silk'],
+    [282, 'Lilac Haze'],
+    [302, 'Orchid Milk'],
+    [322, 'Sakura Fizz'],
+    [338, 'Rosewater'],
+  ];
+  pastelNames.forEach(([h, label], i) => {
+    const stripId = `P${String(i + 1).padStart(2, '0')}`;
+    const ls = [97, 94, 90, 86, 81, 75, 68];
+    const entries = ls.map((l, step) => ({
+      name: `${label} ${step + 1}`,
+      hex: hslToHex({ h, s: 44 + step * 5, l }),
+    }));
+    pushStrip(stripId, label, 'Pastels & Dreamcore', 'Pastels', 'Soft pastel background & dreamcore print wash', entries);
+  });
+
+  // 4. Neons & Electric Pop (12 hues × 5 steps = 60 colors)
+  const neonNames = [
+    [348, 'Laser Red'],
+    [18, 'Fluoro Orange'],
+    [44, 'Volt Gold'],
+    [60, 'Acid Yellow'],
+    [78, 'Electric Lime'],
+    [118, 'Hyper Green'],
+    [156, 'Plasma Mint'],
+    [180, 'Neon Cyan'],
+    [206, 'Arc Blue'],
+    [255, 'Ultraviolet'],
+    [292, 'Cyber Violet'],
+    [324, 'Hot Magenta'],
+  ];
+  neonNames.forEach(([h, label], i) => {
+    const stripId = `N${String(i + 1).padStart(2, '0')}`;
+    const entries = LIGHTNESS_5.map((l, step) => ({
+      name: `${label} ${step + 1}`,
+      hex: hslToHex({ h, s: 96, l: Math.min(82, Math.max(40, l + 4)) }),
+    }));
+    pushStrip(stripId, label, 'Neons & Gen Z Pop', 'Neons', 'High-chroma risograph & neon poster accent', entries);
+  });
+
+  // 5. Earth, Mineral & Clay (18 strips × 7 steps = 126 colors)
+  const earthStrips = [
+    [10, 42, 'Red Clay'],
+    [18, 48, 'Terracotta'],
+    [24, 38, 'Sienna'],
+    [28, 32, 'Cinnamon'],
+    [32, 26, 'Raw Umber'],
+    [36, 36, 'Bronze'],
+    [40, 44, 'Ochre'],
+    [44, 34, 'Sandstone'],
+    [48, 22, 'Driftwood'],
+    [62, 22, 'Lichen'],
+    [76, 26, 'Olive Bark'],
+    [96, 20, 'Moss'],
+    [122, 18, 'Pine Shadow'],
+    [152, 18, 'Eucalyptus'],
+    [186, 20, 'River Slate'],
+    [208, 18, 'Basalt'],
+    [352, 22, 'Oxblood Ash'],
+    [16, 16, 'Espresso'],
+  ];
+  earthStrips.forEach(([h, s, label], i) => {
+    const stripId = `E${String(i + 1).padStart(2, '0')}`;
+    const entries = LIGHTNESS_7.map((l, step) => ({
+      name: `${label} ${TONE_LABELS[step]}`,
+      hex: hslToHex({ h, s: Math.min(60, s + (step === 3 ? 6 : 0)), l: Math.max(12, Math.min(90, l - 4)) }),
+    }));
+    pushStrip(stripId, label, 'Earth & Browns', 'Earth & Mineral', 'Organic pigment tone · craft, ceramics & print', entries);
+  });
+
+  // 6. Skin & Portrait Tones (14 strips × 7 steps = 98 colors)
+  const skinStrips = [
+    [22, 34, 'Porcelain'],
+    [18, 42, 'Ivory Rose'],
+    [26, 44, 'Fair Peach'],
+    [32, 42, 'Warm Alabaster'],
+    [28, 48, 'Light Honey'],
+    [34, 46, 'Golden Beige'],
+    [24, 38, 'Sand Neutral'],
+    [28, 40, 'Olive Warm'],
+    [24, 44, 'Caramel Tan'],
+    [22, 40, 'Amber Bronze'],
+    [20, 36, 'Chestnut'],
+    [18, 34, 'Rich Cocoa'],
+    [16, 30, 'Espresso Deep'],
+    [14, 24, 'Ebony Warm'],
+  ];
+  skinStrips.forEach(([h, s, label], i) => {
+    const stripId = `S${String(i + 1).padStart(2, '0')}`;
+    const ls = [90, 82, 72, 62, 50, 36, 22];
+    const entries = ls.map((l, step) => ({
+      name: `${label} ${step + 1}`,
+      hex: hslToHex({ h, s, l }),
+    }));
+    pushStrip(stripId, label, 'Skin & Portrait', 'Skin & Portrait', 'Natural complexion reference · illustration & retouching', entries);
+  });
+
+  // 7. Metallics & Foils (10 strips × 7 steps = 70 colors)
+  const metallicStrips = [
+    [42, 54, 'Classic Gold Foil'],
+    [36, 46, 'Antique Brass'],
+    [26, 52, 'Burnished Copper'],
+    [16, 38, 'Rose Gold'],
+    [46, 28, 'Champagne'],
+    [214, 10, 'Liquid Silver'],
+    [220, 14, 'Brushed Steel'],
+    [228, 16, 'Gunmetal'],
+    [200, 16, 'Titanium'],
+    [30, 12, 'Pewter'],
+  ];
+  metallicStrips.forEach(([h, s, label], i) => {
+    const stripId = `F${String(i + 1).padStart(2, '0')}`;
+    const ls = [90, 80, 68, 56, 44, 32, 20];
+    const entries = ls.map((l, step) => ({
+      name: `${label} ${TONE_LABELS[step]}`,
+      hex: hslToHex({ h, s, l }),
+    }));
+    pushStrip(stripId, label, 'Golds & Metallic', 'Metallics', 'Foil-stamp & metallic print approximation', entries);
+  });
+
+  // 8. Neutral & Grey Scales (12 strips × 11 steps = 132 colors)
+  const greyScales = [
+    [0, 0, 'Pure Neutral'],
+    [36, 8, 'Warm Stone'],
+    [214, 10, 'Cool Slate'],
+    [40, 18, 'Archival Paper'],
+    [24, 12, 'Taupe Grey'],
+    [150, 8, 'Sage Grey'],
+    [195, 10, 'Steel Grey'],
+    [228, 14, 'Indigo Grey'],
+    [275, 8, 'Mist Violet'],
+    [345, 8, 'Rose Grey'],
+    [76, 10, 'Olive Grey'],
+    [210, 4, 'Carbon Grey'],
+  ];
+  greyScales.forEach(([h, s, label], i) => {
+    const stripId = `G${String(i + 1).padStart(2, '0')}`;
+    const entries = LIGHTNESS_11.map((l, step) => ({
+      name: `${label} ${NEUTRAL_LABELS[step]}`,
+      hex: hslToHex({ h, s, l }),
+    }));
+    pushStrip(stripId, `${label} Scale`, 'Neutrals & Paper', 'Grey Scales', 'Calibrated light-to-dark UI & print neutral ramp', entries);
+  });
+
+  return { strips, flat };
+}
+
+const { strips: GENERATED_STRIPS, flat: GENERATED_SWATCHES } = buildGeneratedDeck();
+
+// Group Flagship swatches into family strips too so Fan Strip view shows everything seamlessly
+const FLAGSHIP_STRIPS = (() => {
+  const byFamily = new Map();
+  FLAGSHIP_SWATCHES.forEach((sw) => {
+    if (!byFamily.has(sw.family)) byFamily.set(sw.family, []);
+    byFamily.get(sw.family).push(sw);
+  });
+  const list = [];
+  let idx = 1;
+  byFamily.forEach((swatches, family) => {
+    // Split into strips of 7 so cards stay crisp and balanced like real fan deck blades
+    for (let i = 0; i < swatches.length; i += 7) {
+      const chunk = swatches.slice(i, i + 7);
+      const id = `PHI-${String(idx).padStart(2, '0')}`;
+      idx += 1;
+      list.push(
+        makeStrip({
+          id,
+          title: `${family}${i > 0 ? ' II' : ''}`,
+          family,
+          collection: 'Flagship',
+          usage: 'Curated editorial & poster flagship swatches',
+          swatches: chunk,
+        }),
+      );
+    }
+  });
+  return list;
+})();
+
+export const FAN_DECK_STRIPS = [...FLAGSHIP_STRIPS, ...GENERATED_STRIPS];
+export const OPEN_SWATCH_BOOK = [...FLAGSHIP_SWATCHES, ...GENERATED_SWATCHES];
+
+/**
+ * Finds the closest colors in the entire color database to any target HEX color
+ * using a redmean-weighted perceptual Euclidean distance.
+ */
+export function findClosestSwatches(targetHex, limit = 16) {
+  const t = hexToRgb(targetHex);
+  const scored = OPEN_SWATCH_BOOK.map((sw) => {
+    const c = hexToRgb(sw.hex);
+    const rMean = (t.r + c.r) / 2;
+    const dr = t.r - c.r;
+    const dg = t.g - c.g;
+    const db = t.b - c.b;
+    const dist = Math.sqrt(
+      (2 + rMean / 256) * dr * dr +
+        4 * dg * dg +
+        (2 + (255 - rMean) / 256) * db * db,
+    );
+    const similarity = Math.max(0, Math.round((1 - dist / 765) * 100));
+    return { ...sw, distance: dist, similarity };
+  });
+  scored.sort((a, b) => a.distance - b.distance);
+  return scored.slice(0, limit);
+}

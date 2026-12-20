@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Copy, Sparkles, Wand2, XCircle } from 'lucide-react';
 import SwatchBookTab from './SwatchBookTab';
 import FontPairingPosterTab from './FontPairingPosterTab';
+import { OPEN_SWATCH_BOOK } from '../../constants/swatchBook';
 import {
   evaluateWcag,
   generateHarmonyPalette,
@@ -74,7 +75,7 @@ function HarmonyWheel({ swatches }) {
   );
 }
 
-export default function DesignLab({ onNotify }) {
+export default function DesignLab({ onNotify, activeTrend, onOpenFontInBrowser }) {
   const [subTab, setSubTab] = useState('swatch-book');
 
   // Harmony state
@@ -163,7 +164,7 @@ export default function DesignLab({ onNotify }) {
       {/* Sub-navigation */}
       <div className="lab-tabs" role="tablist" aria-label="Color Lab modules">
         {[
-          { id: 'swatch-book', label: 'Color Book (172)' },
+          { id: 'swatch-book', label: `Color Book (${OPEN_SWATCH_BOOK.length.toLocaleString()})` },
           { id: 'harmony', label: 'Color Harmony' },
           { id: 'contrast', label: 'Contrast (WCAG)' },
           { id: 'fonts', label: 'Pairings & Poster' },
@@ -186,6 +187,7 @@ export default function DesignLab({ onNotify }) {
       {subTab === 'swatch-book' && (
         <SwatchBookTab
           onNotify={onNotify}
+          activeTrend={activeTrend}
           onSendToContrast={(bg, fg) => {
             setBgHex(bg);
             setFgHex(fg);
@@ -195,7 +197,7 @@ export default function DesignLab({ onNotify }) {
           onSendToPoster={(sw) => {
             setPosterInitialColors({ bg: sw.hex, ink: getReadableInk(sw.hex), accent: sw.pairWith });
             setSubTab('fonts');
-            onNotify(`Loaded ${sw.name} (${sw.hex}) into Poster Studio.`);
+            onNotify(`Loaded ${sw.name} (${sw.hex}) into Pairings & Poster.`);
           }}
         />
       )}
@@ -537,12 +539,14 @@ export default function DesignLab({ onNotify }) {
         </div>
       )}
 
-      {/* ── 3. FONT PAIRING & POSTER VARIATION STUDIO ────────────────────── */}
+      {/* ── 3. FONT PAIRING & POSTER MATCHER ─────────────────────────────── */}
       {subTab === 'fonts' && (
         <FontPairingPosterTab
-          key={posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}
+          key={`${posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}-${activeTrend?.id || 'none'}`}
           onNotify={onNotify}
           initialCustomColors={posterInitialColors}
+          activeTrend={activeTrend}
+          onOpenFontInBrowser={onOpenFontInBrowser}
         />
       )}
     </section>

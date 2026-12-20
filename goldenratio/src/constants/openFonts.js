@@ -1,440 +1,276 @@
 /**
- * Curated open-source font browser catalog.
- * Every font listed is licensed under the SIL Open Font License (OFL) on Google Fonts,
- * free for both personal and commercial use with no royalties or legal restrictions.
+ * Curated DaFont-style open-source font catalog.
+ * Every font listed here is free for personal and commercial use (SIL OFL / Apache 2.0)
+ * via Google Fonts / Fontsource, and works live in the browser AND in transparent PNG exports.
+ *
+ * Includes rare & expressive display styles often missing from default Canva/editor lists:
+ * Tall/Long Condensed, Wide/Extended, Blackletter/Gothic, Glitch/Horror, Graffiti/Brush,
+ * Script/Calligraphy, Retro/Groovy/Y2K, Techno/Sci-Fi, Pixel/Bitmap, Editorial/Serif,
+ * Handwriting, and Typewriter/Mono.
  */
 
-export const FONT_CATEGORIES = ['All', 'Serif', 'Sans', 'Display', 'Surreal', 'Gen Z / Y2K', 'Mono'];
-
-export const OPEN_FONTS = [
-  // ── EDITORIAL / SERIF ─────────────────────────────────────────────────────
-  {
-    id: 'fraunces',
-    name: 'Fraunces',
-    family: "'Fraunces', Georgia, serif",
-    category: 'Serif',
-    vibe: 'editorial',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Editorial headlines, monographs, warm luxury brands',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Fraunces',
-  },
-  {
-    id: 'instrument-serif',
-    name: 'Instrument Serif',
-    family: "'Instrument Serif', Georgia, serif",
-    category: 'Serif',
-    vibe: 'editorial',
-    weights: [400],
-    bestFor: 'Condensed posters, lookbooks, refined cultural sites',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Instrument+Serif',
-  },
-  {
-    id: 'playfair-display',
-    name: 'Playfair Display',
-    family: "'Playfair Display', Georgia, serif",
-    category: 'Serif',
-    vibe: 'editorial',
-    weights: [400, 500, 600, 700],
-    bestFor: 'High-contrast magazine titles, book covers, invitations',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Playfair+Display',
-  },
-  {
-    id: 'cormorant-garamond',
-    name: 'Cormorant Garamond',
-    family: "'Cormorant Garamond', Georgia, serif",
-    category: 'Serif',
-    vibe: 'editorial',
-    weights: [400, 600, 700],
-    bestFor: 'Classical galleries, poetic quotes, fine print',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Cormorant+Garamond',
-  },
-  {
-    id: 'dm-serif-display',
-    name: 'DM Serif Display',
-    family: "'DM Serif Display', Georgia, serif",
-    category: 'Display',
-    vibe: 'editorial',
-    weights: [400],
-    bestFor: 'Bold hero statements, packaging, print flyers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/DM+Serif+Display',
-  },
-  {
-    id: 'lora',
-    name: 'Lora',
-    family: "'Lora', Georgia, serif",
-    category: 'Serif',
-    vibe: 'editorial',
-    weights: [400, 600],
-    bestFor: 'Long-form essays, newsletters, calm storytelling',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Lora',
-  },
-
-  // ── SURREAL / PSYCHEDELIC / DREAMCORE ─────────────────────────────────────
-  {
-    id: 'shrikhand',
-    name: 'Shrikhand',
-    family: "'Shrikhand', Georgia, serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Liquid psychedelic posters, groovy vinyl covers, festival art',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Shrikhand',
-  },
-  {
-    id: 'rubik-bubbles',
-    name: 'Rubik Bubbles',
-    family: "'Rubik Bubbles', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Inflated 3D surreal bubbles, dreamcore zines, pop flyers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Rubik+Bubbles',
-  },
-  {
-    id: 'rubik-glitch',
-    name: 'Rubik Glitch',
-    family: "'Rubik Glitch', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Glitch surrealism, hyperpop album art, cyber posters',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Rubik+Glitch',
-  },
-  {
-    id: 'climate-crisis',
-    name: 'Climate Crisis',
-    family: "'Climate Crisis', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Melting surreal display headlines, underground art posters',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Climate+Crisis',
-  },
-  {
-    id: 'gloock',
-    name: 'Gloock',
-    family: "'Gloock', Georgia, serif",
-    category: 'Serif',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Dark surreal romance, indie film posters, high-contrast display',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Gloock',
-  },
-  {
-    id: 'oi',
-    name: 'Oi',
-    family: "'Oi', Georgia, serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Ultra-fat sculptural risograph prints, surreal stickers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Oi',
-  },
-  {
-    id: 'modak',
-    name: 'Modak',
-    family: "'Modak', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Soft blobby cloud display, playful packaging, candy merch',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Modak',
-  },
-  {
-    id: 'italiana',
-    name: 'Italiana',
-    family: "'Italiana', Georgia, serif",
-    category: 'Serif',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'Dreamy ethereal fashion, gallery invitations, perfume labels',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Italiana',
-  },
-  {
-    id: 'cinzel-decorative',
-    name: 'Cinzel Decorative',
-    family: "'Cinzel Decorative', Georgia, serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [400, 700, 900],
-    bestFor: 'Mythic fantasy posters, gothic nights, ornate title cards',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Cinzel+Decorative',
-  },
-
-  // ── GEN Z / Y2K / STREET / POSTER ─────────────────────────────────────────
-  {
-    id: 'bricolage-grotesque',
-    name: 'Bricolage Grotesque',
-    family: "'Bricolage Grotesque', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 600, 700, 800],
-    bestFor: 'Quirky Gen Z editorial, viral posters, indie creative brands',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Bricolage+Grotesque',
-  },
-  {
-    id: 'unbounded',
-    name: 'Unbounded',
-    family: "'Unbounded', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 600, 700, 900],
-    bestFor: 'Wide Y2K futurism, streetwear drops, club flyers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Unbounded',
-  },
-  {
-    id: 'silkscreen',
-    name: 'Silkscreen',
-    family: "'Silkscreen', monospace",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 700],
-    bestFor: 'Crisp Y2K pixel art, retro tech posters, arcade labels',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Silkscreen',
-  },
-  {
-    id: 'dela-gothic-one',
-    name: 'Dela Gothic One',
-    family: "'Dela Gothic One', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Chunky brutalist Gen Z posters, Tokyo street zines',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Dela+Gothic+One',
-  },
-  {
-    id: 'syncopate',
-    name: 'Syncopate',
-    family: "'Syncopate', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 700],
-    bestFor: 'Wide sci-fi chrome Y2K album covers, rave posters',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Syncopate',
-  },
-  {
-    id: 'righteous',
-    name: 'Righteous',
-    family: "'Righteous', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Retro-pop rounded display, summer playlists, cafe flyers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Righteous',
-  },
-  {
-    id: 'anton',
-    name: 'Anton',
-    family: "'Anton', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Ultra-bold manifesto posters, sports banners, high impact',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Anton',
-  },
-  {
-    id: 'bebas-neue',
-    name: 'Bebas Neue',
-    family: "'Bebas Neue', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Tall cinema posters, concert tours, event schedules',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Bebas+Neue',
-  },
-  {
-    id: 'bungee',
-    name: 'Bungee',
-    family: "'Bungee', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Urban signboards, stacked vertical posters, merch drops',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Bungee',
-  },
-  {
-    id: 'archivo-black',
-    name: 'Archivo Black',
-    family: "'Archivo Black', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400],
-    bestFor: 'Heavy Swiss-meets-street headlines, bold stickers',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Archivo+Black',
-  },
-  {
-    id: 'oswald',
-    name: 'Oswald',
-    family: "'Oswald', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 600, 700],
-    bestFor: 'Energetic condensed poster headers, editorial banners',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Oswald',
-  },
-
-  // ── DISPLAY & SANS ────────────────────────────────────────────────────────
-  {
-    id: 'syne',
-    name: 'Syne',
-    family: "'Syne', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'surreal',
-    weights: [500, 600, 700, 800],
-    bestFor: 'Art exhibitions, music posters, bold creative studios',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Syne',
-  },
-  {
-    id: 'space-grotesk',
-    name: 'Space Grotesk',
-    family: "'Space Grotesk', system-ui, sans-serif",
-    category: 'Display',
-    vibe: 'genz',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Tech identities, architectural signage, crisp dashboards',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Space+Grotesk',
-  },
-  {
-    id: 'archivo',
-    name: 'Archivo',
-    family: "'Archivo', system-ui, sans-serif",
-    category: 'Display',
-    weights: [400, 600, 700],
-    bestFor: 'Swiss posters, athletic graphics, high-impact UI',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Archivo',
-  },
-  {
-    id: 'plus-jakarta-sans',
-    name: 'Plus Jakarta Sans',
-    family: "'Plus Jakarta Sans', system-ui, sans-serif",
-    category: 'Sans',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Friendly modern web apps, clean product copy',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans',
-  },
-  {
-    id: 'inter',
-    name: 'Inter',
-    family: "'Inter', system-ui, sans-serif",
-    category: 'Sans',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Interfaces, documentation, ultra-clear body reading',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Inter',
-  },
-  {
-    id: 'dm-sans',
-    name: 'DM Sans',
-    family: "'DM Sans', system-ui, sans-serif",
-    category: 'Sans',
-    weights: [400, 500, 700],
-    bestFor: 'Minimal landing pages, crisp mobile screens',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/DM+Sans',
-  },
-  {
-    id: 'manrope',
-    name: 'Manrope',
-    family: "'Manrope', system-ui, sans-serif",
-    category: 'Sans',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Balanced editorial UI, numerals, financial layouts',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Manrope',
-  },
-  {
-    id: 'work-sans',
-    name: 'Work Sans',
-    family: "'Work Sans', system-ui, sans-serif",
-    category: 'Sans',
-    weights: [400, 500, 600, 700],
-    bestFor: 'Versatile print-to-screen body text',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Work+Sans',
-  },
-
-  // ── MONO ──────────────────────────────────────────────────────────────────
-  {
-    id: 'jetbrains-mono',
-    name: 'JetBrains Mono',
-    family: "'JetBrains Mono', monospace",
-    category: 'Mono',
-    weights: [400, 500, 600],
-    bestFor: 'Technical specs, tabular ratios, code blocks',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/JetBrains+Mono',
-  },
-  {
-    id: 'ibm-plex-mono',
-    name: 'IBM Plex Mono',
-    family: "'IBM Plex Mono', monospace",
-    category: 'Mono',
-    weights: [400, 500, 600],
-    bestFor: 'Engineering labels, poster metadata, captions',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/IBM+Plex+Mono',
-  },
-  {
-    id: 'space-mono',
-    name: 'Space Mono',
-    family: "'Space Mono', monospace",
-    category: 'Mono',
-    vibe: 'genz',
-    weights: [400, 700],
-    bestFor: 'Retro-tech Y2K poster dates, zine metadata, brutalist UI',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/Space+Mono',
-  },
-  {
-    id: 'dm-mono',
-    name: 'DM Mono',
-    family: "'DM Mono', monospace",
-    category: 'Mono',
-    vibe: 'genz',
-    weights: [400, 500],
-    bestFor: 'Clean contemporary tags, poster coordinates, badges',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/DM+Mono',
-  },
-  {
-    id: 'vt323',
-    name: 'VT323',
-    family: "'VT323', monospace",
-    category: 'Mono',
-    vibe: 'surreal',
-    weights: [400],
-    bestFor: 'CRT terminal aesthetic, glitch posters, cybercore captions',
-    license: 'SIL OFL 1.1',
-    url: 'https://fonts.google.com/specimen/VT323',
-  },
+export const DAFONT_CATEGORIES = [
+  { id: 'all', label: 'All' },
+  { id: 'tag:tall', label: 'Tall / Long' },
+  { id: 'tag:wide', label: 'Wide' },
+  { id: 'tag:gothic', label: 'Gothic / Blackletter' },
+  { id: 'tag:horror', label: 'Glitch / Horror' },
+  { id: 'tag:graffiti', label: 'Graffiti / Brush' },
+  { id: 'tag:script', label: 'Script / Callig' },
+  { id: 'tag:retro', label: 'Retro / Groovy' },
+  { id: 'tag:techno', label: 'Techno / Sci-Fi' },
+  { id: 'tag:pixel', label: 'Pixel' },
+  { id: 'tag:editorial', label: 'Editorial Serif' },
+  { id: 'handwriting', label: 'Handwriting' },
+  { id: 'monospace', label: 'Mono / Typewriter' },
+  { id: 'sans-serif', label: 'Sans' },
 ];
+
+export const FREE_FONT_LIBRARIES = [
+  { name: 'DaFont (100% Free)', count: 'Huge archive', url: 'https://www.dafont.com/theme.php?cat=101&fpp=200&l[]=10', note: 'Filter: 100% Free commercial' },
+  { name: 'Google Fonts', count: '1,700+ fonts', url: 'https://fonts.google.com/', note: 'SIL OFL / Apache 2.0' },
+  { name: 'Fontshare', count: '100+ pro', url: 'https://www.fontshare.com/', note: 'Free commercial ITF' },
+  { name: 'Velvetyne', count: 'Experimental', url: 'https://velvetyne.fr/', note: 'Libre art & poster type' },
+  { name: 'Open Foundry', count: 'Curated OFL', url: 'https://open-foundry.com/', note: 'Indie open-source gems' },
+  { name: 'Uncut.wtf', count: 'Contemporary', url: 'https://uncut.wtf/', note: 'Free modern display & grotesk' },
+];
+
+const CURATED_LIST = [
+  // ── TALL / LONG / CONDENSED POSTER ────────────────────────────────────────
+  ['anton', 'Anton', 'display', ['tall', 'retro'], 'Ultra-bold manifesto headlines & impact posters'],
+  ['bebas-neue', 'Bebas Neue', 'display', ['tall'], 'Classic tall cinema & concert poster caps'],
+  ['big-shoulders-display', 'Big Shoulders Display', 'display', ['tall'], 'Towering industrial poster display'],
+  ['big-shoulders-stencil-display', 'Big Shoulders Stencil Display', 'display', ['tall', 'techno'], 'Tall military/street stencil display'],
+  ['six-caps', 'Six Caps', 'display', ['tall'], 'Extreme ultra-narrow skyscraper lettering'],
+  ['antonio', 'Antonio', 'sans-serif', ['tall'], 'Sharp vertical editorial & sports headers'],
+  ['league-gothic', 'League Gothic', 'display', ['tall', 'editorial'], 'Timeless tall newsroom & poster gothic'],
+  ['barlow-condensed', 'Barlow Condensed', 'sans-serif', ['tall'], 'Clean condensed UI & poster headers'],
+  ['oswald', 'Oswald', 'sans-serif', ['tall'], 'Bold energetic narrow display'],
+  ['teko', 'Teko', 'display', ['tall', 'techno'], 'Square-shouldered tall futuristic caps'],
+  ['staatliches', 'Staatliches', 'display', ['tall'], 'Geometric poster caps with bold presence'],
+  ['fjalla-one', 'Fjalla One', 'sans-serif', ['tall'], 'Medium-contrast tall versatile headline'],
+  ['pathway-gothic-one', 'Pathway Gothic One', 'sans-serif', ['tall'], 'Sleek tall cinema billing font'],
+  ['squada-one', 'Squada One', 'display', ['tall', 'techno'], 'Blocky condensed athletic & street display'],
+  ['saira-condensed', 'Saira Condensed', 'sans-serif', ['tall', 'techno'], 'Technical tall condensed grotesk'],
+  ['yanone-kaffeesatz', 'Yanone Kaffeesatz', 'sans-serif', ['tall'], 'Warm narrow poster & café signage'],
+  ['amatic-sc', 'Amatic SC', 'handwriting', ['tall'], 'Quirky tall hand-drawn poster caps'],
+  ['wire-one', 'Wire One', 'sans-serif', ['tall'], 'Razor-thin ultra-tall fashion lettering'],
+  ['tulpen-one', 'Tulpen One', 'display', ['tall'], 'Delicate Art Deco tall display'],
+  ['poiret-one', 'Poiret One', 'display', ['tall', 'retro'], 'Geometric Art Deco thin display'],
+  ['stint-ultra-condensed', 'Stint Ultra Condensed', 'serif', ['tall', 'editorial'], 'Super skinny tall serif headline'],
+  ['abel', 'Abel', 'sans-serif', ['tall'], 'Flat-sided clean modern tall sans'],
+  ['archivo-narrow', 'Archivo Narrow', 'sans-serif', ['tall'], 'Swiss-inspired crisp narrow grotesque'],
+  ['economica', 'Economica', 'sans-serif', ['tall'], 'Compact tall modern editorial sans'],
+
+  // ── WIDE / EXTENDED / FUTURISTIC ──────────────────────────────────────────
+  ['unbounded', 'Unbounded', 'display', ['wide', 'techno', 'retro'], 'Super-wide Y2K streetwear & web3 display'],
+  ['syncopate', 'Syncopate', 'sans-serif', ['wide', 'techno'], 'Extended chrome rave & album caps'],
+  ['syne', 'Syne', 'display', ['wide', 'editorial'], 'Experimental wide art-gallery grotesque'],
+  ['dela-gothic-one', 'Dela Gothic One', 'display', ['wide', 'retro'], 'Chunky brutalist wide street poster type'],
+  ['archivo-black', 'Archivo Black', 'sans-serif', ['wide'], 'Heavy Swiss-meets-street block headlines'],
+  ['michroma', 'Michroma', 'sans-serif', ['wide', 'techno'], 'Wide micro-tech aerospace lettering'],
+  ['bruno-ace', 'Bruno Ace', 'display', ['wide', 'techno'], 'Sleek extended motorsport/sci-fi display'],
+  ['bruno-ace-sc', 'Bruno Ace SC', 'display', ['wide', 'techno'], 'Small-caps extended cyber headline'],
+  ['major-mono-display', 'Major Mono Display', 'monospace', ['wide', 'techno'], 'Geometric experimental wide mono display'],
+  ['bungee', 'Bungee', 'display', ['wide', 'retro'], 'Urban stacked signboard block display'],
+  ['bungee-outline', 'Bungee Outline', 'display', ['wide', 'retro'], 'Hollow outline poster display'],
+  ['bungee-shade', 'Bungee Shade', 'display', ['wide', 'retro'], '3D extruded shadow display lettering'],
+  ['plaster', 'Plaster', 'display', ['wide', 'retro'], 'Cutout stencil brutalist wide display'],
+  ['monoton', 'Monoton', 'display', ['wide', 'retro'], 'Triple-line neon disco retro display'],
+
+  // ── GOTHIC / BLACKLETTER / MEDIEVAL ───────────────────────────────────────
+  ['unifrakturmaguntia', 'UnifrakturMaguntia', 'display', ['gothic'], 'Authentic heavy German blackletter'],
+  ['unifrakturcook', 'UnifrakturCook', 'display', ['gothic'], 'Sharp bold medieval fraktur display'],
+  ['pirata-one', 'Pirata One', 'display', ['gothic'], 'Modern street-ready gothic blackletter'],
+  ['grenze-gotisch', 'Grenze Gotisch', 'display', ['gothic'], 'Bold dark fantasy editorial blackletter'],
+  ['texturina', 'Texturina', 'serif', ['gothic', 'editorial'], 'Readable modern blackletter serif'],
+  ['almendra-display', 'Almendra Display', 'serif', ['gothic', 'editorial'], 'Calligraphic gothic storybook display'],
+  ['medievalsharp', 'MedievalSharp', 'display', ['gothic'], 'Angular fantasy & tattoo-style caps'],
+  ['cinzel-decorative', 'Cinzel Decorative', 'display', ['gothic', 'editorial'], 'Ornate chiseled Roman display'],
+  ['ewert', 'Ewert', 'display', ['gothic', 'retro'], 'Woodblock Western slab ornament'],
+  ['rye', 'Rye', 'display', ['gothic', 'retro'], 'Vintage circus & Americana slab'],
+  ['sancreek', 'Sancreek', 'display', ['gothic', 'retro'], 'Ornate carnival poster display'],
+
+  // ── GLITCH / HORROR / DISTORTED / SURREAL ─────────────────────────────────
+  ['rubik-glitch', 'Rubik Glitch', 'display', ['horror', 'techno'], 'Cyber-glitch shredded poster headline'],
+  ['rubik-wet-paint', 'Rubik Wet Paint', 'display', ['horror', 'graffiti'], 'Dripping liquid horror/street display'],
+  ['rubik-burned', 'Rubik Burned', 'display', ['horror'], 'Charred eroded flame edges'],
+  ['rubik-storm', 'Rubik Storm', 'display', ['horror'], 'Windswept static distortion display'],
+  ['rubik-iso', 'Rubik Iso', 'display', ['horror', 'wide'], 'Isometric 3D optical wireframe'],
+  ['rubik-puddles', 'Rubik Puddles', 'display', ['horror', 'retro'], 'Blobby melting acid puddles'],
+  ['rubik-maze', 'Rubik Maze', 'display', ['horror', 'techno'], 'Labyrinth geometric optical lines'],
+  ['rubik-distressed', 'Rubik Distressed', 'display', ['horror', 'graffiti'], 'Grunge stamped distressed texture'],
+  ['rubik-vinyl', 'Rubik Vinyl', 'display', ['horror', 'retro'], 'Thick glossy sticker outline'],
+  ['rubik-broken-fax', 'Rubik Broken Fax', 'display', ['horror', 'techno'], 'Lo-fi scanline fax distortion'],
+  ['climate-crisis', 'Climate Crisis', 'display', ['horror', 'wide'], 'Sculpted melting surreal display'],
+  ['creepster', 'Creepster', 'display', ['horror'], 'Classic spooky drip movie title'],
+  ['nosifer', 'Nosifer', 'display', ['horror'], 'Extreme dripping gore horror lettering'],
+  ['butcherman', 'Butcherman', 'display', ['horror'], 'Jagged torn zombie display caps'],
+  ['eater', 'Eater', 'display', ['horror'], 'Twisted rough Halloween display'],
+  ['metal-mania', 'Metal Mania', 'display', ['horror', 'gothic'], 'Heavy metal album cover spikes'],
+
+  // ── GRAFFITI / STREET / BRUSH / COMIC ─────────────────────────────────────
+  ['sedgwick-ave-display', 'Sedgwick Ave Display', 'handwriting', ['graffiti'], 'Authentic raw street graffiti tag'],
+  ['sedgwick-ave', 'Sedgwick Ave', 'handwriting', ['graffiti'], 'Urban marker street script'],
+  ['rubik-spray-paint', 'Rubik Spray Paint', 'display', ['graffiti'], 'Stencil aerosol spray-paint texture'],
+  ['rubik-marker-hatch', 'Rubik Marker Hatch', 'display', ['graffiti'], 'Cross-hatched raw marker fill'],
+  ['permanent-marker', 'Permanent Marker', 'handwriting', ['graffiti'], 'Thick sharpie street poster lettering'],
+  ['rock-salt', 'Rock Salt', 'handwriting', ['graffiti'], 'Scratchy dry-brush rebel capitals'],
+  ['bangers', 'Bangers', 'display', ['graffiti', 'retro'], 'Punchy comic-book action headline'],
+  ['luckiest-guy', 'Luckiest Guy', 'display', ['graffiti', 'retro'], 'Heavy playful cartoon poster title'],
+  ['freckle-face', 'Freckle Face', 'display', ['graffiti', 'retro'], 'Quirky hand-cut zine display'],
+  ['finger-paint', 'Finger Paint', 'display', ['graffiti'], 'Thick tactile hand-painted letters'],
+  ['covered-by-your-grace', 'Covered By Your Grace', 'handwriting', ['graffiti'], 'Tall energetic marker handwriting'],
+  ['caveat-brush', 'Caveat Brush', 'handwriting', ['graffiti'], 'Expressive sweeping brush script'],
+  ['kaushan-script', 'Kaushan Script', 'handwriting', ['graffiti', 'script'], 'Energetic angular brush calligraphy'],
+
+  // ── SCRIPT / CALLIGRAPHY / SIGNATURE ──────────────────────────────────────
+  ['pinyon-script', 'Pinyon Script', 'handwriting', ['script', 'editorial'], 'Formal high-contrast copperplate script'],
+  ['great-vibes', 'Great Vibes', 'handwriting', ['script'], 'Flowing luxury wedding & logo script'],
+  ['alex-brush', 'Alex Brush', 'handwriting', ['script'], 'Clean sweeping brush calligraphy'],
+  ['monsieur-la-doulaise', 'Monsieur La Doulaise', 'handwriting', ['script', 'editorial'], 'Dramatic vintage signature calligraphy'],
+  ['tangerine', 'Tangerine', 'handwriting', ['script', 'editorial'], 'Delicate chancery italic script'],
+  ['allura', 'Allura', 'handwriting', ['script'], 'Smooth clean feminine signature script'],
+  ['parisienne', 'Parisienne', 'handwriting', ['script'], 'Breezy 1960s boutique script'],
+  ['sacramento', 'Sacramento', 'handwriting', ['script'], 'Monoline retro airy signature'],
+  ['italianno', 'Italianno', 'handwriting', ['script', 'editorial'], 'Classic fine Italian calligraphy'],
+  ['dancing-script', 'Dancing Script', 'handwriting', ['script'], 'Lively casual bouncing script'],
+  ['pacifico', 'Pacifico', 'handwriting', ['script', 'retro'], 'Bold retro surf brush script'],
+  ['satisfy', 'Satisfy', 'handwriting', ['script'], 'Timeless smooth brush logo script'],
+
+  // ── RETRO / GROOVY / Y2K / BUBBLE ─────────────────────────────────────────
+  ['shrikhand', 'Shrikhand', 'display', ['retro'], 'Liquid groovy 70s italic display'],
+  ['rubik-bubbles', 'Rubik Bubbles', 'display', ['retro', 'horror'], 'Inflated 3D pop-art bubble letters'],
+  ['oi', 'Oi', 'display', ['retro', 'wide'], 'Ultra-fat sculptural risograph serif'],
+  ['modak', 'Modak', 'display', ['retro'], 'Soft blobby puffy cloud display'],
+  ['righteous', 'Righteous', 'display', ['retro'], 'Clean retro-pop geometric display'],
+  ['titan-one', 'Titan One', 'display', ['retro'], 'Chunky rounded nostalgic poster type'],
+  ['bowlby-one-sc', 'Bowlby One SC', 'display', ['retro', 'wide'], 'Heavy all-caps vintage sign block'],
+  ['faster-one', 'Faster One', 'display', ['retro', 'techno'], 'Striped high-speed racing italic'],
+  ['fascinate-inline', 'Fascinate Inline', 'display', ['retro'], 'Art Deco inline cinema marquee'],
+  ['limelight', 'Limelight', 'display', ['retro'], 'Classic 1920s Broadway deco display'],
+  ['megrim', 'Megrim', 'display', ['retro', 'techno'], 'Minimalist experimental geometric lines'],
+  ['fredoka', 'Fredoka', 'sans-serif', ['retro'], 'Friendly rounded bouncy modern sans'],
+  ['bricolage-grotesque', 'Bricolage Grotesque', 'sans-serif', ['retro', 'editorial'], 'Quirky Gen Z ink-trap grotesque'],
+
+  // ── TECHNO / SCI-FI / CYBER ───────────────────────────────────────────────
+  ['orbitron', 'Orbitron', 'sans-serif', ['techno', 'wide'], 'Sharp geometric sci-fi headline'],
+  ['audiowide', 'Audiowide', 'display', ['techno', 'wide'], 'Rounded futuristic synthwave display'],
+  ['chakra-petch', 'Chakra Petch', 'sans-serif', ['techno'], 'Angular square-cut cyberpunk sans'],
+  ['oxanium', 'Oxanium', 'display', ['techno'], 'Crisp squared gaming & UI display'],
+  ['electrolize', 'Electrolize', 'sans-serif', ['techno'], 'Clean wide hardware/HUD sans'],
+  ['rajdhani', 'Rajdhani', 'sans-serif', ['techno', 'tall'], 'Technical squared condensed UI sans'],
+  ['iceland', 'Iceland', 'display', ['techno', 'tall'], 'Minimalist angular cyber poster display'],
+  ['aldrich', 'Aldrich', 'sans-serif', ['techno'], 'Industrial wide-shouldered sci-fi'],
+  ['nova-square', 'Nova Square', 'display', ['techno'], 'Geometric beveled square poster caps'],
+  ['goldman', 'Goldman', 'display', ['techno', 'wide'], 'Bold futuristic athletic & HUD title'],
+  ['tektur', 'Tektur', 'display', ['techno'], 'Sharp brutalist gaming & cyber title'],
+  ['tourney', 'Tourney', 'display', ['techno', 'tall'], 'Outline futuristic tournament display'],
+
+  // ── PIXEL / BITMAP / ARCADE ───────────────────────────────────────────────
+  ['silkscreen', 'Silkscreen', 'display', ['pixel', 'techno'], 'Razor-sharp crisp Y2K pixel font'],
+  ['press-start-2p', 'Press Start 2P', 'display', ['pixel', 'retro'], 'Authentic 8-bit arcade cabinet title'],
+  ['vt323', 'VT323', 'monospace', ['pixel', 'techno'], 'Tall CRT terminal retro bitmap'],
+  ['pixelify-sans', 'Pixelify Sans', 'display', ['pixel'], 'Modern versatile blocky pixel display'],
+  ['dotgothic16', 'DotGothic16', 'sans-serif', ['pixel', 'techno'], 'Japanese dot-matrix LED sign font'],
+  ['micro-5', 'Micro 5', 'display', ['pixel'], 'Ultra-compact tiny retro screen bitmap'],
+  ['jersey-10', 'Jersey 10', 'display', ['pixel', 'tall'], 'Tall crisp modern pixel poster font'],
+  ['jersey-20', 'Jersey 20', 'display', ['pixel'], 'Balanced bold pixel display headline'],
+
+  // ── EDITORIAL / HIGH-CONTRAST SERIF ───────────────────────────────────────
+  ['fraunces', 'Fraunces', 'serif', ['editorial'], 'Warm soft-serif variable monograph display'],
+  ['instrument-serif', 'Instrument Serif', 'serif', ['editorial', 'tall'], 'Sharp condensed cultural poster serif'],
+  ['bodoni-moda', 'Bodoni Moda', 'serif', ['editorial'], 'Extreme high-contrast Vogue Didone serif'],
+  ['playfair-display', 'Playfair Display', 'serif', ['editorial'], 'Classic luxurious editorial magazine serif'],
+  ['cormorant-garamond', 'Cormorant Garamond', 'serif', ['editorial'], 'Delicate poetic gallery serif'],
+  ['dm-serif-display', 'DM Serif Display', 'serif', ['editorial'], 'Confident bold editorial cover serif'],
+  ['gloock', 'Gloock', 'serif', ['editorial', 'retro'], 'Heavy dark-romance surreal ball-terminal serif'],
+  ['italiana', 'Italiana', 'serif', ['editorial', 'tall'], 'Whisper-thin luxury fashion capitals'],
+  ['abril-fatface', 'Abril Fatface', 'display', ['editorial', 'retro'], 'High-contrast heavy poster Didone'],
+  ['yeseva-one', 'Yeseva One', 'display', ['editorial'], 'Curvy feminine editorial cover serif'],
+  ['rozha-one', 'Rozha One', 'serif', ['editorial', 'tall'], 'Dramatic sharp high-contrast headline'],
+  ['prata', 'Prata', 'serif', ['editorial'], 'Refined teardrop luxury magazine serif'],
+  ['libre-baskerville', 'Libre Baskerville', 'serif', ['editorial'], 'Crisp readable book body serif'],
+  ['lora', 'Lora', 'serif', ['editorial'], 'Warm brushed contemporary essay serif'],
+
+  // ── HANDWRITING / QUIRKY ──────────────────────────────────────────────────
+  ['caveat', 'Caveat', 'handwriting', ['script'], 'Natural quick studio marker notes'],
+  ['shadows-into-light', 'Shadows Into Light', 'handwriting', ['tall'], 'Clean neat rounded journal script'],
+  ['homemade-apple', 'Homemade Apple', 'handwriting', ['script'], 'Authentic cursive pen-on-paper note'],
+  ['kalam', 'Kalam', 'handwriting', ['graffiti'], 'Informal friendly felt-tip handwriting'],
+  ['patrick-hand', 'Patrick Hand', 'handwriting', [], 'Crisp legible comic/note printing'],
+  ['architects-daughter', 'Architects Daughter', 'handwriting', [], 'Neat drafting-blueprint hand lettering'],
+
+  // ── MONO / TYPEWRITER ─────────────────────────────────────────────────────
+  ['jetbrains-mono', 'JetBrains Mono', 'monospace', ['techno'], 'Clean developer & spec-sheet mono'],
+  ['ibm-plex-mono', 'IBM Plex Mono', 'monospace', ['editorial', 'techno'], 'Architectural poster metadata mono'],
+  ['space-mono', 'Space Mono', 'monospace', ['retro', 'techno'], 'Quirky retro-tech zine mono'],
+  ['dm-mono', 'DM Mono', 'monospace', ['editorial'], 'Minimal clean contemporary tags mono'],
+  ['special-elite', 'Special Elite', 'display', ['horror', 'retro'], 'Grungy vintage distressed typewriter'],
+  ['courier-prime', 'Courier Prime', 'monospace', ['editorial'], 'Crisp screenplay classic typewriter'],
+  ['cutive-mono', 'Cutive Mono', 'monospace', ['editorial'], 'Warm mechanical typewriter serif mono'],
+  ['xanh-mono', 'Xanh Mono', 'monospace', ['editorial', 'tall'], 'High-contrast poetic serif mono'],
+  ['syne-mono', 'Syne Mono', 'monospace', ['wide', 'retro'], 'Eccentric artistic wide monospace'],
+  ['martian-mono', 'Martian Mono', 'monospace', ['wide', 'techno'], 'Brutalist wide technical monospace'],
+];
+
+function getGoogleFontsUrl(familyName) {
+  return `https://fonts.google.com/specimen/${encodeURIComponent(familyName).replace(/%20/g, '+')}`;
+}
+
+export const OPEN_FONTS = CURATED_LIST.map(([id, name, category, tags, note]) => ({
+  id,
+  name,
+  family: name,
+  category,
+  tags,
+  note,
+  license: 'Open Source',
+  url: getGoogleFontsUrl(name),
+}));
+
+export const CURATED_TAGS_BY_ID = new Map(OPEN_FONTS.map((f) => [f.id, f.tags]));
+export const CURATED_NOTE_BY_ID = new Map(OPEN_FONTS.map((f) => [f.id, f.note]));
+
+/**
+ * Automatically classifies any live Fontsource font family name into DaFont-style tags
+ * so users get hundreds of hits in Tall, Wide, Gothic, Script, Graffiti, Pixel, etc.
+ */
+export function inferDaFontTags(familyName, category) {
+  const n = (familyName || '').toLowerCase();
+  const base = CURATED_TAGS_BY_ID.get(familyName.toLowerCase().replace(/\s+/g, '-')) || [];
+  const tags = new Set(base);
+
+  if (/condensed|narrow|compressed|tall|gothic|oswald|bebas|anton|teko|six caps|shoulders|pathway|yanone/.test(n)) {
+    tags.add('tall');
+  }
+  if (/extended|wide|expanded|unbounded|syncopate|michroma|bruno|monoton|bungee/.test(n)) {
+    tags.add('wide');
+  }
+  if (/fraktur|gotisch|gothic|pirata|medieval|almendra|texturina|cinzel|blackletter|uncial|fell/.test(n)) {
+    tags.add('gothic');
+  }
+  if (/glitch|creep|nosifer|butcher|eater|metal|wet paint|burned|storm|distress|broken|horror|chiller|monster|zombie|blood|grunge|crack/.test(n)) {
+    tags.add('horror');
+  }
+  if (/graffiti|spray|marker|brush|sedgwick|bangers|freckle|rock salt|paint|chalk|comic|cartoon|street|sketch|hatch/.test(n)) {
+    tags.add('graffiti');
+  }
+  if (/script|callig|vibes|brush|parisienne|sacramento|tangerine|allura|italianno|pacifico|pinyon|alex|signature|cursive|la belle|herr|mrs|monsieur|marck|courgette/.test(n)) {
+    tags.add('script');
+  }
+  if (/retro|groovy|bubble|shrikhand|modak|oi|fascinate|limelight|disco|psyched|funky|righteous|titan|lobster|bungee|vintage|deco|plaster|faster/.test(n)) {
+    tags.add('retro');
+  }
+  if (/orbitron|audio|cyber|tech|oxanium|electro|chakra|rajdhani|iceland|aldrich|nova|goldman|tektur|tourney|zen|exo|space|future|robot|matrix|turret|bruno|michroma/.test(n)) {
+    tags.add('techno');
+  }
+  if (/pixel|silkscreen|press start|vt323|dotgothic|micro|jersey|8bit|bitmap|arcade|tiny5|workbench|coral pixels/.test(n)) {
+    tags.add('pixel');
+  }
+  if (category === 'serif' || /serif|bodoni|playfair|fraunces|cormorant|garamond|baskerville|didot|italiana|gloock|prata|abril|yeseva|rozha/.test(n)) {
+    if (!tags.has('gothic')) tags.add('editorial');
+  }
+
+  return Array.from(tags);
+}
