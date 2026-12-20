@@ -33,6 +33,9 @@ export const FREE_FONT_LIBRARIES = [
   { name: 'Velvetyne', count: 'Experimental', url: 'https://velvetyne.fr/', note: 'Libre art & poster type' },
   { name: 'Open Foundry', count: 'Curated OFL', url: 'https://open-foundry.com/', note: 'Indie open-source gems' },
   { name: 'Uncut.wtf', count: 'Contemporary', url: 'https://uncut.wtf/', note: 'Free modern display & grotesk' },
+  { name: 'Collletttivo', count: 'Open Collective', url: 'https://www.collletttivo.it/', note: 'Bold editorial & art type' },
+  { name: 'League of Moveable Type', count: 'Classic OFL', url: 'https://www.theleagueofmoveabletype.com/', note: 'Timeless free poster fonts' },
+  { name: 'Fontsource', count: '1,500+ web', url: 'https://fontsource.org/', note: 'Self-hostable open source' },
 ];
 
 const CURATED_LIST = [

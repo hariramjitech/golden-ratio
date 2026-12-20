@@ -1533,213 +1533,6 @@ input[type='color'] {
   border: 1px solid var(--rule);
 }
 
-/* ── Global Compact Trend Bar ────────────────────────────────────────────── */
-.trend-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 9px 14px;
-  margin-bottom: 22px;
-  background: var(--surface-card);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(24, 22, 21, 0.03);
-}
-
-.trend-bar__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.trend-bar__pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  flex: 1;
-}
-
-.trend-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-pill);
-  background: var(--paper-elevated);
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  transition: all var(--transition-fast);
-}
-
-.trend-pill:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-.trend-pill.is-active {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-
-.trend-pill__dots {
-  display: inline-flex;
-  align-items: center;
-}
-
-.trend-pill__dots i {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid rgba(24, 22, 21, 0.18);
-}
-
-.trend-pill__dots i + i {
-  margin-left: -3px;
-}
-
-.trend-bar__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding-top: 7px;
-  border-top: 1px dashed var(--rule);
-  font-size: 11.5px;
-  color: var(--ink-secondary);
-  justify-content: space-between;
-}
-
-.trend-bar__clear {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--rule);
-  background: var(--paper-elevated);
-  color: var(--ink-muted);
-}
-
-.trend-bar__clear:hover {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
-/* ── Overview Trend Starter Cards ────────────────────────────────────────── */
-.overview-section {
-  margin-bottom: var(--space-5);
-}
-
-.overview-section__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.trend-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.trend-card {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface-card);
-  text-align: left;
-  transition: transform var(--transition-fast), border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.trend-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--ink);
-  box-shadow: 0 8px 20px rgba(24, 22, 21, 0.08);
-}
-
-.trend-card.is-active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft), 0 8px 20px rgba(24, 22, 21, 0.08);
-}
-
-.trend-card__preview {
-  position: relative;
-  height: 76px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.trend-card__accent-dot {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-.trend-card__sample {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.15;
-}
-
-.trend-card__check {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.92);
-  color: #181615;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-}
-
-.trend-card__body {
-  padding: 11px 13px 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.trend-card__body strong {
-  font-size: 13.5px;
-}
-
-.trend-card__body p {
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
-
 /* ── Fan-Deck Strips View (Pantone-Style Book Blades) ────────────────────── */
 .fan-strips-grid {
   display: grid;
@@ -2075,8 +1868,7 @@ input[type='color'] {
 }
 
 @media (max-width: 1180px) {
-  .fan-strips-grid,
-  .trend-grid {
+  .fan-strips-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -2093,8 +1885,151 @@ input[type='color'] {
 }
 
 @media (max-width: 600px) {
-  .fan-strips-grid,
-  .trend-grid {
+  .fan-strips-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Vision, Mission & Canva Quick Guide ─────────────────────────────────── */
+.mission-banner {
+  background: var(--surface-card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 24px 26px;
+  margin-bottom: var(--space-5);
+  display: grid;
+  grid-template-columns: 1.15fr 1.85fr;
+  gap: 26px;
+  align-items: center;
+  box-shadow: 0 2px 12px rgba(24, 22, 21, 0.04);
+}
+
+.mission-banner__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.mission-banner__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.mission-banner__head p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.canva-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.canva-step {
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.canva-step__num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.canva-step strong {
+  font-size: 13.5px;
+}
+
+.canva-step p {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+/* ── Overview Quick Resources (Sizes + Free Font Libraries) ──────────────── */
+.resource-split {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: var(--space-4);
+}
+
+.size-cheat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.size-cheat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper-elevated);
+  text-align: left;
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.size-cheat-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.size-cheat-card__label {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.size-cheat-card__val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.size-cheat-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+}
+
+@media (max-width: 1040px) {
+  .mission-banner,
+  .resource-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .canva-steps,
+  .size-cheat-grid {
     grid-template-columns: 1fr;
   }
 }

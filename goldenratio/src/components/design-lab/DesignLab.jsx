@@ -75,7 +75,7 @@ function HarmonyWheel({ swatches }) {
   );
 }
 
-export default function DesignLab({ onNotify, activeTrend, onOpenFontInBrowser }) {
+export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
   const [subTab, setSubTab] = useState('swatch-book');
 
   // Harmony state
@@ -187,7 +187,6 @@ export default function DesignLab({ onNotify, activeTrend, onOpenFontInBrowser }
       {subTab === 'swatch-book' && (
         <SwatchBookTab
           onNotify={onNotify}
-          activeTrend={activeTrend}
           onSendToContrast={(bg, fg) => {
             setBgHex(bg);
             setFgHex(fg);
@@ -542,10 +541,9 @@ export default function DesignLab({ onNotify, activeTrend, onOpenFontInBrowser }
       {/* ── 3. FONT PAIRING & POSTER MATCHER ─────────────────────────────── */}
       {subTab === 'fonts' && (
         <FontPairingPosterTab
-          key={`${posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}-${activeTrend?.id || 'none'}`}
+          key={posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}
           onNotify={onNotify}
           initialCustomColors={posterInitialColors}
-          activeTrend={activeTrend}
           onOpenFontInBrowser={onOpenFontInBrowser}
         />
       )}

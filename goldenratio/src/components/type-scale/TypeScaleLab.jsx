@@ -13,12 +13,12 @@ const STARTING_ROLES = ['H1', 'H2', 'H3', 'H4', 'Body', 'Subtitle', 'Caption'];
  * Enter the ONE font size you already know (e.g. H1 = 50px or Body = 24px),
  * and immediately get the +N larger (× φ) and −N smaller (÷ φ) sizes.
  */
-export default function TypeScaleLab({ onNotify, activeTrend }) {
+export default function TypeScaleLab({ onNotify }) {
   const [anchorLabel, setAnchorLabel] = useState('H1');
   const [anchorSize, setAnchorSize] = useState(50);
   const [stepsUp, setStepsUp] = useState(5);
   const [stepsDown, setStepsDown] = useState(5);
-  const [ratio, setRatio] = useState(() => activeTrend?.ratio || 1.618);
+  const [ratio, setRatio] = useState(1.618);
   const [rounding, setRounding] = useState('exact');
   const [pairingId, setPairingId] = useState(FONT_PAIRINGS[0].id);
 

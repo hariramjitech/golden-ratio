@@ -1,6 +1,15 @@
-import { ArrowRight, Check, Image, Palette, Sparkles, Type } from 'lucide-react';
+import {
+  ArrowRight,
+  Copy,
+  ExternalLink,
+  Heart,
+  Image,
+  Palette,
+  Sparkles,
+  Type,
+} from 'lucide-react';
 import GoldenOverlaySvg from '../shared/GoldenOverlaySvg';
-import { DESIGN_TRENDS } from '../../constants/designTrends';
+import { FREE_FONT_LIBRARIES } from '../../constants/openFonts';
 
 const STUDIOS = [
   {
@@ -23,7 +32,7 @@ const STUDIOS = [
     id: 'fonts',
     num: '03',
     title: 'Fonts & PNG Maker',
-    desc: 'Browse 1,700+ DaFont-style fonts (tall, wide, gothic, glitch, script, pixel) and export transparent PNG text with no background.',
+    desc: 'Browse 1,700+ DaFont-style fonts with Outline, Retro 3D, Glow & Gradient styles. Copy PNG straight into Canva or save with no background.',
     cta: 'Open Fonts Studio',
     Icon: Sparkles,
   },
@@ -31,28 +40,65 @@ const STUDIOS = [
     id: 'design-lab',
     num: '04',
     title: 'Color Book & Pairings',
-    desc: 'Explore 1,280+ fan-deck colors (HEX/RGB/CMYK), closest-HEX matching, WCAG contrast, and scored font pairings.',
+    desc: 'Explore 1,290 fan-deck colors (HEX/RGB/CMYK), closest-HEX matching, WCAG contrast, and scored font pairings.',
     cta: 'Open Color Book',
     Icon: Palette,
   },
 ];
 
-export default function OverviewSection({ onSelectTab, activeTrendId, onSelectTrend }) {
+const CANVA_STEPS = [
+  {
+    step: '01',
+    title: 'Pick a Font & Style',
+    text: 'Browse rare tall, gothic, wide, glitch, script, or pixel fonts Canva does not include.',
+  },
+  {
+    step: '02',
+    title: 'Style & Export No-BG PNG',
+    text: 'Type your poster text, add Outline, Shadow, Retro 3D, Glow, or Gradient, and click Copy PNG or PNG (No BG).',
+  },
+  {
+    step: '03',
+    title: 'Paste Right Into Canva',
+    text: 'Press Ctrl+V in Canva (or drag the PNG in). Paste matching HEX codes from the Color Book into Canva brand colors.',
+  },
+];
+
+const CANVAS_SIZES = [
+  { label: 'Instagram Post', size: '1080 × 1350', ratio: '4 : 5' },
+  { label: 'Story / Reel Cover', size: '1080 × 1920', ratio: '9 : 16' },
+  { label: 'YouTube Thumbnail', size: '1280 × 720', ratio: '16 : 9' },
+  { label: 'Presentation Slide', size: '1920 × 1080', ratio: '16 : 9' },
+  { label: 'Print Poster (A4)', size: '2480 × 3508', ratio: '1 : 1.414' },
+  { label: 'Golden Banner', size: '1618 × 1000', ratio: '1.618 : 1' },
+];
+
+export default function OverviewSection({ onSelectTab, onNotify }) {
+  const handleCopySize = async (item) => {
+    const clean = item.size.replace(/\s+/g, '');
+    try {
+      await navigator.clipboard.writeText(clean);
+      onNotify?.(`Copied ${item.label}: ${clean}px`);
+    } catch {
+      onNotify?.(`${item.label}: ${item.size}px`);
+    }
+  };
+
   return (
     <section aria-label="Golden Ratio Workbench Overview">
       <div className="hero">
         <div className="hero__copy">
           <div>
             <div className="plate-eyebrow">
-              <span>PHI ATELIER · DESIGN WORKBENCH</span>
+              <span>BUILT FOR CANVA, GRAPHIC &amp; WEB DESIGNERS</span>
             </div>
             <h1 className="hero__headline">
-              Pick a trend. Build in <em>harmony</em>.
+              Create what Canva <em>can&apos;t</em>. Free forever.
             </h1>
             <p className="hero__lead">
-              A focused, free studio for graphic &amp; web designers. Choose an aesthetic trend,
-              browse <strong>1,280+ fan-deck colors</strong>, check <strong>font pairing match scores</strong>,
-              and export <strong>transparent PNG lettering</strong> — zero clutter, zero login.
+              Many creators design in Canva but hit walls with missing fonts, custom lettering styles,
+              color books, and true proportions. <strong>PHI Atelier</strong> gives every indie
+              designer those creative superpowers — <strong>no paywall, no login, no clutter</strong>.
             </p>
             <div className="hero__actions">
               <button
@@ -60,14 +106,14 @@ export default function OverviewSection({ onSelectTab, activeTrendId, onSelectTr
                 className="btn btn--primary"
                 onClick={() => onSelectTab('fonts')}
               >
-                Make Transparent PNG Text <ArrowRight size={15} />
+                Create Custom PNG Text <ArrowRight size={15} />
               </button>
               <button
                 type="button"
                 className="btn"
                 onClick={() => onSelectTab('design-lab')}
               >
-                Browse Color Book
+                Open 1,290-Color Book
               </button>
               <button
                 type="button"
@@ -81,16 +127,16 @@ export default function OverviewSection({ onSelectTab, activeTrendId, onSelectTr
 
           <div className="hero__stats">
             <div>
-              <div className="stat-val">1,280+</div>
+              <div className="stat-val">1,290</div>
               <div className="stat-lbl">Fan-deck colors</div>
             </div>
             <div>
               <div className="stat-val">1,700+</div>
-              <div className="stat-lbl">DaFont-style fonts</div>
+              <div className="stat-lbl">Free custom fonts</div>
             </div>
             <div>
-              <div className="stat-val">No BG</div>
-              <div className="stat-lbl">Crisp PNG text</div>
+              <div className="stat-val">Ctrl+V</div>
+              <div className="stat-lbl">Paste PNG to Canva</div>
             </div>
           </div>
         </div>
@@ -119,62 +165,33 @@ export default function OverviewSection({ onSelectTab, activeTrendId, onSelectTr
         </aside>
       </div>
 
-      {/* ── Trend Starter Grid ───────────────────────────────────────────── */}
-      <div className="overview-section">
-        <div className="overview-section__head">
-          <div>
-            <div className="plate-eyebrow" style={{ marginBottom: '4px' }}>
-              <span>MATCH A TREND</span>
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', fontWeight: 500 }}>
-              Choose your design direction
-            </h2>
-          </div>
-          <span style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-            Syncs palette, font style, pairing match &amp; scale ratio across every tab
+      {/* ── Vision & Mission + 3-Step Canva Workflow ─────────────────────── */}
+      <div className="mission-banner">
+        <div className="mission-banner__head">
+          <span className="mission-banner__badge">
+            <Heart size={12} /> Our Vision &amp; Mission
           </span>
+          <h2>Pro-grade design craft should never be locked behind expensive tools.</h2>
+          <p>
+            Whether you build posters in Canva, brands in Figma, or sites on the web, you deserve
+            rare expressive fonts, full print color references, real typography ratios, and instant
+            transparent PNG assets — all running privately right inside your browser.
+          </p>
         </div>
 
-        <div className="trend-grid">
-          {DESIGN_TRENDS.map((trend) => {
-            const isActive = trend.id === activeTrendId;
-            return (
-              <button
-                key={trend.id}
-                type="button"
-                className={`trend-card ${isActive ? 'is-active' : ''}`}
-                onClick={() => onSelectTrend(isActive ? null : trend.id)}
-              >
-                <div
-                  className="trend-card__preview"
-                  style={{ background: trend.palette.bg, color: trend.palette.ink }}
-                >
-                  <span
-                    className="trend-card__accent-dot"
-                    style={{ background: trend.palette.accent }}
-                  />
-                  <span className="trend-card__sample">{trend.sampleHeadline}</span>
-                  {isActive && (
-                    <span className="trend-card__check">
-                      <Check size={12} /> Active
-                    </span>
-                  )}
-                </div>
-                <div className="trend-card__body">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                    <strong>{trend.name}</strong>
-                    <span className="match-style-tag">{trend.ratio}×</span>
-                  </div>
-                  <p>{trend.tagline}</p>
-                </div>
-              </button>
-            );
-          })}
+        <div className="canva-steps">
+          {CANVA_STEPS.map((item) => (
+            <div key={item.step} className="canva-step">
+              <span className="canva-step__num">{item.step}</span>
+              <strong>{item.title}</strong>
+              <p>{item.text}</p>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* ── Workbench Studios Grid ───────────────────────────────────────── */}
-      <div className="studio-grid">
+      <div className="studio-grid" style={{ marginBottom: 'var(--space-5)' }}>
         {STUDIOS.map((studio) => {
           const { Icon } = studio;
           return (
@@ -207,6 +224,62 @@ export default function OverviewSection({ onSelectTab, activeTrendId, onSelectTr
             </button>
           );
         })}
+      </div>
+
+      {/* ── Friendly Quick Resources (Sizes + Free Font Foundries) ───────── */}
+      <div className="resource-split">
+        <div className="panel">
+          <div className="panel__head">
+            <span className="panel__title">Quick Canva &amp; Poster Sizes</span>
+            <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Click to copy</span>
+          </div>
+          <div className="panel__body">
+            <div className="size-cheat-grid">
+              {CANVAS_SIZES.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="size-cheat-card"
+                  onClick={() => handleCopySize(item)}
+                >
+                  <span className="size-cheat-card__label">{item.label}</span>
+                  <strong className="size-cheat-card__val">{item.size}</strong>
+                  <span className="size-cheat-card__meta">
+                    {item.ratio} <Copy size={10} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="panel panel--paper">
+          <div className="panel__head">
+            <span className="panel__title">Trusted Free Font Libraries</span>
+            <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Commercial safe</span>
+          </div>
+          <div className="panel__body">
+            <div className="font-lib-grid">
+              {FREE_FONT_LIBRARIES.map((lib) => (
+                <a
+                  key={lib.name}
+                  href={lib.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-lib-card"
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '12.5px' }}>{lib.name}</strong>
+                    <ExternalLink size={11} color="var(--ink-muted)" />
+                  </div>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--accent)' }}>
+                    {lib.count}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

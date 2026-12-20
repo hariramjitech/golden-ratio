@@ -23,7 +23,7 @@ import { getReadableInk, hexToHsl, hexToRgb, normalizeHex } from '../../utils/co
 const GRID_PAGE = 48;
 const STRIP_PAGE = 24;
 
-export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPoster, activeTrend }) {
+export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPoster }) {
   const [viewMode, setViewMode] = useState('strips'); // 'strips' | 'grid'
   const [family, setFamily] = useState('All');
   const [collection, setCollection] = useState('All');
@@ -32,7 +32,7 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
 
   // Closest-HEX matcher (Pantone-style shade lookup)
   const [matchMode, setMatchMode] = useState(false);
-  const [matchHex, setMatchHex] = useState(activeTrend?.palette?.accent || '#B84A27');
+  const [matchHex, setMatchHex] = useState('#B84A27');
 
   // Pagination & selected swatch inspector drawer
   const [visibleCount, setVisibleCount] = useState(viewMode === 'strips' ? STRIP_PAGE : GRID_PAGE);
@@ -256,16 +256,6 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
               <span style={{ fontSize: '12.5px', color: 'var(--ink-secondary)' }}>
                 Showing the 24 perceptually closest colors from our {OPEN_SWATCH_BOOK.length.toLocaleString()}-color fan deck.
               </span>
-              {activeTrend && (
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  style={{ marginLeft: 'auto' }}
-                  onClick={() => setMatchHex(activeTrend.palette.accent)}
-                >
-                  Match {activeTrend.name} Accent
-                </button>
-              )}
             </div>
           ) : (
             <div
@@ -303,20 +293,6 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                {activeTrend && (
-                  <button
-                    type="button"
-                    className={`chip ${family === activeTrend.swatchFamily ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setFamily((cur) =>
-                        cur === activeTrend.swatchFamily ? 'All' : activeTrend.swatchFamily,
-                      );
-                      setVisibleCount(viewMode === 'strips' ? STRIP_PAGE : GRID_PAGE);
-                    }}
-                  >
-                    Trend: {activeTrend.swatchFamily}
-                  </button>
-                )}
                 <button type="button" className="btn btn--sm" onClick={handleCopyFilteredCss}>
                   <Copy size={12} /> Copy CSS
                 </button>
@@ -384,12 +360,13 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
             </div>
           )}
 
-          {/* Subtle Legal Note */}
+          {/* Subtle Legal + Canva Tip */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '11.5px', color: 'var(--ink-muted)' }}>
             <Info size={13} style={{ flexShrink: 0 }} />
             <span>
+              Click any color to copy its HEX and paste straight into Canva&apos;s color picker.
               Original open-source fan deck (<code>PHI-xxx</code> / <code>C/M/P/N/E/S/F/G</code>) —
-              free for commercial use. Official Pantone® PMS books are proprietary/licensed by Pantone LLC.
+              Pantone® PMS books are proprietary/licensed by Pantone LLC.
             </span>
           </div>
         </div>

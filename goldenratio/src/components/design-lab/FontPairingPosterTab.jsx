@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpRight,
-  Check,
   Copy,
   Palette,
   Shuffle,
@@ -32,7 +31,6 @@ const QUICK_PALETTES = [
 export default function FontPairingPosterTab({
   onNotify,
   initialCustomColors,
-  activeTrend,
   onOpenFontInBrowser,
 }) {
   const [styleFilter, setStyleFilter] = useState('All');
@@ -40,7 +38,7 @@ export default function FontPairingPosterTab({
   const [showCustomize, setShowCustomize] = useState(false);
 
   // Live preview text shown inside every pairing poster card
-  const [headline, setHeadline] = useState(activeTrend?.sampleHeadline || 'DREAM IN MOTION');
+  const [headline, setHeadline] = useState('DREAM IN MOTION');
   const [subtitle, setSubtitle] = useState('See how well fonts balance together');
   const [bodyCopy, setBodyCopy] = useState(
     'Compare display presence, body readability, contrast ratio, and pairing harmony side by side before exporting your lettering in Fonts.',
@@ -54,16 +52,10 @@ export default function FontPairingPosterTab({
   const [italicTitle, setItalicTitle] = useState(false);
 
   // Color controls
-  const [useSignatureColors, setUseSignatureColors] = useState(!initialCustomColors && !activeTrend);
-  const [customBg, setCustomBg] = useState(
-    initialCustomColors?.bg || activeTrend?.palette?.bg || '#F6F3EC',
-  );
-  const [customInk, setCustomInk] = useState(
-    initialCustomColors?.ink || activeTrend?.palette?.ink || '#181615',
-  );
-  const [customAccent, setCustomAccent] = useState(
-    initialCustomColors?.accent || activeTrend?.palette?.accent || '#B84A27',
-  );
+  const [useSignatureColors, setUseSignatureColors] = useState(!initialCustomColors);
+  const [customBg, setCustomBg] = useState(initialCustomColors?.bg || '#F6F3EC');
+  const [customInk, setCustomInk] = useState(initialCustomColors?.ink || '#181615');
+  const [customAccent, setCustomAccent] = useState(initialCustomColors?.accent || '#B84A27');
   const [swatchTarget, setSwatchTarget] = useState('bg');
   const [swatchQuery, setSwatchQuery] = useState('');
   const [showSwatchPicker, setShowSwatchPicker] = useState(false);
@@ -72,17 +64,9 @@ export default function FontPairingPosterTab({
     const base =
       styleFilter === 'All'
         ? FONT_PAIRINGS
-        : styleFilter === 'Trend Match' && activeTrend
-          ? FONT_PAIRINGS.filter((p) => p.trendIds?.includes(activeTrend.id))
-          : FONT_PAIRINGS.filter((p) => p.style === styleFilter);
-
-    // Sort highest match score first
-    return [...base].sort((a, b) => {
-      const aBoost = activeTrend && a.trendIds?.includes(activeTrend.id) ? 10 : 0;
-      const bBoost = activeTrend && b.trendIds?.includes(activeTrend.id) ? 10 : 0;
-      return b.matchScore + bBoost - (a.matchScore + aBoost);
-    });
-  }, [activeTrend, styleFilter]);
+        : FONT_PAIRINGS.filter((p) => p.style === styleFilter);
+    return [...base].sort((a, b) => b.matchScore - a.matchScore);
+  }, [styleFilter]);
 
   const pickerSwatches = useMemo(() => {
     const q = swatchQuery.trim().toLowerCase();
@@ -261,15 +245,6 @@ export default function FontPairingPosterTab({
             }}
           >
             <div className="chip-group">
-              {activeTrend && (
-                <button
-                  type="button"
-                  className={`chip ${styleFilter === 'Trend Match' ? 'is-active' : ''}`}
-                  onClick={() => setStyleFilter('Trend Match')}
-                >
-                  ★ {activeTrend.name}
-                </button>
-              )}
               {PAIRING_STYLES.map((st) => (
                 <button
                   key={st}
@@ -295,7 +270,7 @@ export default function FontPairingPosterTab({
                 className={`seg-toggle__btn ${!useSignatureColors ? 'is-active' : ''}`}
                 onClick={() => setUseSignatureColors(false)}
               >
-                {activeTrend ? activeTrend.name : 'Custom'}
+                Custom
               </button>
             </div>
           </div>
@@ -571,7 +546,6 @@ export default function FontPairingPosterTab({
           const contrast = getContrastRatio(pal.ink, pal.bg);
           const wcag = evaluateWcag(contrast);
           const titleDisplay = uppercaseTitle ? headline.toUpperCase() : headline;
-          const isTrendMatch = activeTrend && pair.trendIds?.includes(activeTrend.id);
 
           return (
             <article key={pair.id} className="pairing-card pairing-card--flush">
@@ -668,11 +642,6 @@ export default function FontPairingPosterTab({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: '14.5px' }}>{pair.name}</strong>
                       <span className="match-style-tag">{pair.style}</span>
-                      {isTrendMatch && (
-                        <span className="badge badge--pass" style={{ fontSize: '10px', padding: '2px 6px' }}>
-                          <Check size={10} /> Trend Fit
-                        </span>
-                      )}
                     </div>
                     <p style={{ fontSize: '12px', color: 'var(--ink-secondary)', marginTop: '3px' }}>
                       {pair.whyMatch}
@@ -692,7 +661,7 @@ export default function FontPairingPosterTab({
                       ['Contrast', pair.matchMetrics.contrast],
                       ['Harmony', pair.matchMetrics.harmony],
                       ['Legibility', pair.matchMetrics.legibility],
-                      ['Trend', pair.matchMetrics.trendFit],
+                      ['Style Fit', pair.matchMetrics.trendFit],
                     ].map(([label, val]) => (
                       <div key={label} className="match-bar">
                         <div className="match-bar__head">

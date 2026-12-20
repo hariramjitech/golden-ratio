@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ClipboardCopy,
   Copy,
   Download,
   ExternalLink,
@@ -17,6 +18,15 @@ import {
 } from '../../constants/openFonts';
 
 const PAGE_SIZE = 24;
+
+const TEXT_EFFECTS = [
+  { id: 'solid', label: 'Clean' },
+  { id: 'outline', label: 'Outline' },
+  { id: 'shadow', label: 'Shadow' },
+  { id: 'retro3d', label: 'Retro 3D' },
+  { id: 'glow', label: 'Glow' },
+  { id: 'gradient', label: 'Gradient' },
+];
 
 function getGoogleFontsUrl(familyName) {
   return `https://fonts.google.com/specimen/${encodeURIComponent(familyName).replace(/%20/g, '+')}`;
@@ -47,10 +57,14 @@ function loadGoogleFontStylesheet(familyName, weight = 400) {
   document.head.appendChild(link);
 }
 
-function drawTextLineWithTracking(ctx, text, x, y, trackingPx, align) {
+function drawTextLineWithTracking(ctx, text, x, y, trackingPx, align, mode = 'fill') {
+  const draw = (str, px, py) => {
+    if (mode === 'stroke') ctx.strokeText(str, px, py);
+    else ctx.fillText(str, px, py);
+  };
   if (!trackingPx) {
     ctx.textAlign = align;
-    ctx.fillText(text, x, y);
+    draw(text, x, y);
     return;
   }
   const chars = Array.from(text);
@@ -61,7 +75,7 @@ function drawTextLineWithTracking(ctx, text, x, y, trackingPx, align) {
   else if (align === 'right') cursorX = x - totalW;
   ctx.textAlign = 'left';
   chars.forEach((ch, idx) => {
-    ctx.fillText(ch, cursorX, y);
+    draw(ch, cursorX, y);
     cursorX += widths[idx] + trackingPx;
   });
 }
@@ -75,7 +89,6 @@ function measureTrackedWidth(ctx, text, trackingPx) {
 
 export default function OpenFontsTab({
   onNotify,
-  activeTrend,
   initialQuery = '',
   initialTextColor = '',
 }) {
@@ -83,14 +96,16 @@ export default function OpenFontsTab({
   const [catalogSource, setCatalogSource] = useState('loading');
 
   // Primary Controls (always visible, super clean)
-  const [previewText, setPreviewText] = useState(activeTrend?.sampleHeadline || 'DESIGN YOUR VOICE');
+  const [previewText, setPreviewText] = useState('DESIGN YOUR VOICE');
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState(initialQuery);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // Preview appearance
+  // Preview appearance & Canva text effects
   const [previewSurface, setPreviewSurface] = useState('checker'); // 'checker' | 'light' | 'dark'
   const [textColor, setTextColor] = useState(initialTextColor || '#181615');
+  const [effectId, setEffectId] = useState('solid');
+  const [effectAccent, setEffectAccent] = useState('#B84A27');
   const [transparentExport, setTransparentExport] = useState(true);
   const [exportBgColor, setExportBgColor] = useState('#FFFFFF');
 
@@ -207,123 +222,153 @@ export default function OpenFontsTab({
   );
 
   /**
-   * Studio-grade Transparent PNG text exporter.
-   * Zero background fill, zero borders, zero watermark text — tightly cropped crisp lettering
-   * ready to drop straight into Canva, Photoshop, Figma, or any poster design.
+   * Builds a tightly cropped high-resolution PNG canvas (with optional Canva-ready text effect).
+   * Shared by both Download PNG (No BG) and Copy PNG (paste straight into Canva with Ctrl+V!).
    */
-  const handleExportTransparentPng = useCallback(
+  const renderFontCanvas = useCallback(
     async (font) => {
-      setExportingId(font.id);
-      try {
-        loadGoogleFontStylesheet(font.family);
-        const fallback =
-          font.category === 'monospace'
-            ? 'monospace'
-            : font.category === 'serif'
-              ? 'serif'
-              : 'sans-serif';
-        const fontStack = `'${font.family}', ${fallback}`;
-        const rawText = (previewText || '').trim() || font.family;
-        const formatted = specUppercase ? rawText.toUpperCase() : rawText;
-        const lines = formatted.split(/\r?\n/).map((l) => l.trimEnd());
-        const renderSize = Math.max(64, Math.round(fontSize * exportScale));
-        const stylePrefix = specItalic ? 'italic ' : '';
-        const trackingPx = renderSize * trackingEm;
-        const lineStep = renderSize * lineHeightVal;
+      loadGoogleFontStylesheet(font.family);
+      const fallback =
+        font.category === 'monospace'
+          ? 'monospace'
+          : font.category === 'serif'
+            ? 'serif'
+            : 'sans-serif';
+      const fontStack = `'${font.family}', ${fallback}`;
+      const rawText = (previewText || '').trim() || font.family;
+      const formatted = specUppercase ? rawText.toUpperCase() : rawText;
+      const lines = formatted.split(/\r?\n/).map((l) => l.trimEnd());
+      const renderSize = Math.max(64, Math.round(fontSize * exportScale));
+      const stylePrefix = specItalic ? 'italic ' : '';
+      const trackingPx = renderSize * trackingEm;
+      const lineStep = renderSize * lineHeightVal;
 
-        // Explicitly wait for the exact font face to be loaded before measuring/drawing
-        if (document.fonts && document.fonts.load) {
-          try {
-            await document.fonts.load(`${stylePrefix}400 ${renderSize}px "${font.family}"`);
-            await document.fonts.ready;
-          } catch {
-            // proceed safely with loaded face
-          }
+      if (document.fonts && document.fonts.load) {
+        try {
+          await document.fonts.load(`${stylePrefix}400 ${renderSize}px "${font.family}"`);
+          await document.fonts.ready;
+        } catch {
+          // proceed safely
         }
+      }
 
-        // Measure tight text bounds
-        const probe = document.createElement('canvas').getContext('2d');
-        probe.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
 
-        let maxLineW = 100;
-        let topPadExtra = Math.round(renderSize * 0.25);
-        let bottomPadExtra = Math.round(renderSize * 0.25);
+      let maxLineW = 100;
+      let topPadExtra = Math.round(renderSize * 0.25);
+      let bottomPadExtra = Math.round(renderSize * 0.25);
 
-        lines.forEach((line, idx) => {
-          const safeLine = line || ' ';
-          const w = measureTrackedWidth(probe, safeLine, trackingPx);
-          if (w > maxLineW) maxLineW = w;
-          const m = probe.measureText(safeLine);
-          if (idx === 0 && typeof m.actualBoundingBoxAscent === 'number') {
-            topPadExtra = Math.max(topPadExtra, Math.ceil(m.actualBoundingBoxAscent * 0.22));
-          }
-          if (idx === lines.length - 1 && typeof m.actualBoundingBoxDescent === 'number') {
-            bottomPadExtra = Math.max(bottomPadExtra, Math.ceil(m.actualBoundingBoxDescent * 1.18));
-          }
-        });
-
-        const padX = Math.round(renderSize * 0.32);
-        const padTop = Math.round(renderSize * 0.24) + topPadExtra;
-        const padBottom = Math.round(renderSize * 0.2) + bottomPadExtra;
-
-        const canvasW = Math.min(4096, Math.max(180, Math.ceil(maxLineW + padX * 2)));
-        const canvasH = Math.min(
-          4096,
-          Math.max(120, Math.ceil(padTop + renderSize + (lines.length - 1) * lineStep + padBottom)),
-        );
-
-        const canvas = document.createElement('canvas');
-        canvas.width = canvasW;
-        canvas.height = canvasH;
-        const ctx = canvas.getContext('2d');
-
-        if (transparentExport) {
-          ctx.clearRect(0, 0, canvasW, canvasH);
-        } else {
-          ctx.fillStyle = exportBgColor;
-          ctx.fillRect(0, 0, canvasW, canvasH);
+      lines.forEach((line, idx) => {
+        const safeLine = line || ' ';
+        const w = measureTrackedWidth(probe, safeLine, trackingPx);
+        if (w > maxLineW) maxLineW = w;
+        const m = probe.measureText(safeLine);
+        if (idx === 0 && typeof m.actualBoundingBoxAscent === 'number') {
+          topPadExtra = Math.max(topPadExtra, Math.ceil(m.actualBoundingBoxAscent * 0.24));
         }
+        if (idx === lines.length - 1 && typeof m.actualBoundingBoxDescent === 'number') {
+          bottomPadExtra = Math.max(bottomPadExtra, Math.ceil(m.actualBoundingBoxDescent * 1.2));
+        }
+      });
 
-        ctx.fillStyle = textColor;
-        ctx.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
-        ctx.textBaseline = 'alphabetic';
+      const fxExtra = effectId === 'glow' ? Math.round(renderSize * 0.35) : effectId === 'retro3d' || effectId === 'shadow' ? Math.round(renderSize * 0.14) : 0;
+      const padX = Math.round(renderSize * 0.32) + fxExtra;
+      const padTop = Math.round(renderSize * 0.24) + topPadExtra + fxExtra;
+      const padBottom = Math.round(renderSize * 0.2) + bottomPadExtra + fxExtra;
 
-        const startX =
-          textAlign === 'center' ? canvasW / 2 : textAlign === 'right' ? canvasW - padX : padX;
-        const firstBaselineY = padTop + Math.round(renderSize * 0.82);
+      const canvasW = Math.min(4096, Math.max(180, Math.ceil(maxLineW + padX * 2)));
+      const canvasH = Math.min(
+        4096,
+        Math.max(120, Math.ceil(padTop + renderSize + (lines.length - 1) * lineStep + padBottom)),
+      );
 
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext('2d');
+
+      if (transparentExport) {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+      } else {
+        ctx.fillStyle = exportBgColor;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+      }
+
+      ctx.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+
+      const startX =
+        textAlign === 'center' ? canvasW / 2 : textAlign === 'right' ? canvasW - padX : padX;
+      const firstBaselineY = padTop + Math.round(renderSize * 0.82);
+
+      const drawAll = (ox = 0, oy = 0, mode = 'fill') => {
         lines.forEach((line, idx) => {
           drawTextLineWithTracking(
             ctx,
             line,
-            startX,
-            firstBaselineY + idx * lineStep,
+            startX + ox,
+            firstBaselineY + idx * lineStep + oy,
             trackingPx,
             textAlign,
+            mode,
           );
         });
+      };
 
-        const link = document.createElement('a');
-        const suffix = transparentExport ? 'no-bg' : 'solid';
-        link.download = `${font.id}-${suffix}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-
-        onNotify(
-          transparentExport
-            ? `Saved transparent PNG (${font.family}) — ready for your poster!`
-            : `Saved PNG (${font.family})!`,
-        );
-      } finally {
-        setExportingId(null);
+      if (effectId === 'outline') {
+        ctx.strokeStyle = textColor;
+        ctx.lineWidth = Math.max(2, Math.round(renderSize * 0.04));
+        drawAll(0, 0, 'stroke');
+      } else if (effectId === 'shadow') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+        ctx.shadowBlur = Math.round(renderSize * 0.14);
+        ctx.shadowOffsetX = Math.round(renderSize * 0.045);
+        ctx.shadowOffsetY = Math.round(renderSize * 0.06);
+        ctx.fillStyle = textColor;
+        drawAll(0, 0, 'fill');
+        ctx.restore();
+      } else if (effectId === 'retro3d') {
+        const depth = Math.max(3, Math.round(renderSize * 0.065));
+        ctx.fillStyle = effectAccent;
+        for (let step = depth; step >= 1; step -= Math.max(1, Math.round(depth / 8))) {
+          drawAll(step, step, 'fill');
+        }
+        ctx.fillStyle = textColor;
+        drawAll(0, 0, 'fill');
+      } else if (effectId === 'glow') {
+        ctx.save();
+        ctx.shadowColor = effectAccent;
+        ctx.shadowBlur = Math.round(renderSize * 0.28);
+        ctx.fillStyle = effectAccent;
+        drawAll(0, 0, 'fill');
+        ctx.shadowBlur = Math.round(renderSize * 0.12);
+        ctx.fillStyle = textColor;
+        drawAll(0, 0, 'fill');
+        ctx.restore();
+      } else if (effectId === 'gradient') {
+        const grad = ctx.createLinearGradient(0, padTop, canvasW, canvasH - padBottom);
+        grad.addColorStop(0, textColor);
+        grad.addColorStop(1, effectAccent);
+        ctx.fillStyle = grad;
+        drawAll(0, 0, 'fill');
+      } else {
+        ctx.fillStyle = textColor;
+        drawAll(0, 0, 'fill');
       }
+
+      return canvas;
     },
     [
+      effectAccent,
+      effectId,
       exportBgColor,
       exportScale,
       fontSize,
       lineHeightVal,
-      onNotify,
       previewText,
       specItalic,
       specUppercase,
@@ -333,6 +378,92 @@ export default function OpenFontsTab({
       transparentExport,
     ],
   );
+
+  const handleExportTransparentPng = useCallback(
+    async (font) => {
+      setExportingId(font.id);
+      try {
+        const canvas = await renderFontCanvas(font);
+        const link = document.createElement('a');
+        const suffix = transparentExport ? 'no-bg' : 'solid';
+        const fxSuffix = effectId !== 'solid' ? `-${effectId}` : '';
+        link.download = `${font.id}${fxSuffix}-${suffix}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        onNotify(
+          transparentExport
+            ? `Saved transparent PNG (${font.family}) — drag into Canva!`
+            : `Saved PNG (${font.family})!`,
+        );
+      } finally {
+        setExportingId(null);
+      }
+    },
+    [effectId, onNotify, renderFontCanvas, transparentExport],
+  );
+
+  const handleCopyPngToClipboard = useCallback(
+    async (font) => {
+      setExportingId(`copy-${font.id}`);
+      try {
+        const canvas = await renderFontCanvas(font);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob && navigator.clipboard && typeof window.ClipboardItem === 'function') {
+          await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+          onNotify(`Copied PNG (${font.family}) — press Ctrl+V in Canva!`);
+        } else {
+          // Graceful fallback: download file directly
+          const link = document.createElement('a');
+          link.download = `${font.id}-no-bg.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          onNotify('Clipboard image blocked — downloaded PNG instead!');
+        }
+      } catch {
+        onNotify('Clipboard image blocked — use PNG (No BG) to download!');
+      } finally {
+        setExportingId(null);
+      }
+    },
+    [onNotify, renderFontCanvas],
+  );
+
+  const getPreviewEffectStyle = () => {
+    if (effectId === 'outline') {
+      return {
+        color: 'transparent',
+        WebkitTextStroke: `1.5px ${textColor}`,
+      };
+    }
+    if (effectId === 'shadow') {
+      return {
+        color: textColor,
+        textShadow: '3px 4px 10px rgba(0, 0, 0, 0.32)',
+      };
+    }
+    if (effectId === 'retro3d') {
+      return {
+        color: textColor,
+        textShadow: `1px 1px 0 ${effectAccent}, 2px 2px 0 ${effectAccent}, 3px 3px 0 ${effectAccent}, 4px 4px 0 ${effectAccent}`,
+      };
+    }
+    if (effectId === 'glow') {
+      return {
+        color: textColor,
+        textShadow: `0 0 8px ${effectAccent}, 0 0 20px ${effectAccent}`,
+      };
+    }
+    if (effectId === 'gradient') {
+      return {
+        backgroundImage: `linear-gradient(120deg, ${textColor}, ${effectAccent})`,
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        color: 'transparent',
+      };
+    }
+    return { color: textColor };
+  };
 
   const previewClass =
     previewSurface === 'checker'
@@ -477,20 +608,55 @@ export default function OpenFontsTab({
             </div>
           </div>
 
-          {/* Row 2: DaFont-Style Categories */}
-          <div className="chip-group">
-            {activeTrend && (
-              <button
-                type="button"
-                className={`chip ${category === `tag:${activeTrend.fontCategory}` ? 'is-active' : ''}`}
-                onClick={() => {
-                  setCategory(`tag:${activeTrend.fontCategory}`);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-              >
-                ★ Trend Style
-              </button>
+          {/* Row 2: One-Click Canva Text Effects + Accent (only when needed) */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '8px 14px',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--rule-subtle)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span className="field__label" style={{ margin: 0 }}>Text Style:</span>
+              <div className="chip-group">
+                {TEXT_EFFECTS.map((fx) => (
+                  <button
+                    key={fx.id}
+                    type="button"
+                    className={`chip ${effectId === fx.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setEffectId(fx.id);
+                      if (fx.id === 'glow' && previewSurface === 'light') {
+                        setPreviewSurface('dark');
+                        if (textColor === '#181615') setTextColor('#FFFFFF');
+                      }
+                    }}
+                  >
+                    {fx.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {['retro3d', 'glow', 'gradient'].includes(effectId) && (
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+                <input
+                  type="color"
+                  value={effectAccent}
+                  onChange={(e) => setEffectAccent(e.target.value.toUpperCase())}
+                  aria-label="Effect accent color"
+                />
+                <span>{effectId === 'gradient' ? 'End Color' : effectId === 'glow' ? 'Glow Color' : '3D Color'}</span>
+              </label>
             )}
+          </div>
+
+          {/* Row 3: DaFont-Style Categories */}
+          <div className="chip-group">
             {DAFONT_CATEGORIES.map((cat) => {
               const count = cat.id.startsWith('tag:') ? countByTag[cat.id.slice(4)] : null;
               return (
@@ -697,7 +863,7 @@ export default function OpenFontsTab({
           Showing {visibleFonts.length} of {filtered.length.toLocaleString()} fonts
         </span>
         <span>
-          <strong>PNG (No BG)</strong> downloads pure tightly-cropped transparent lettering for Canva / Figma / Photoshop
+          <strong>Copy PNG</strong> → press <strong>Ctrl+V</strong> straight inside Canva, or download <strong>PNG (No BG)</strong>
         </span>
       </div>
 
@@ -730,8 +896,19 @@ export default function OpenFontsTab({
                     type="button"
                     className="btn btn--sm"
                     onClick={() => handleCopyCss(font)}
+                    title="Copy CSS @import"
                   >
                     <Copy size={12} /> CSS
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    disabled={isExporting || exportingId === `copy-${font.id}`}
+                    onClick={() => handleCopyPngToClipboard(font)}
+                    title="Copy transparent PNG to clipboard — paste straight into Canva (Ctrl+V)"
+                  >
+                    {exportingId === `copy-${font.id}` ? <Loader2 size={12} /> : <ClipboardCopy size={12} />}
+                    Copy PNG
                   </button>
                   <button
                     type="button"
@@ -769,12 +946,13 @@ export default function OpenFontsTab({
                   letterSpacing: `${trackingEm}em`,
                   fontStyle: specItalic ? 'italic' : 'normal',
                   textAlign,
-                  color: textColor,
                   textTransform: specUppercase ? 'uppercase' : 'none',
                   whiteSpace: 'pre-wrap',
                 }}
               >
-                {previewText || 'DESIGN YOUR VOICE'}
+                <span style={getPreviewEffectStyle()}>
+                  {previewText || 'DESIGN YOUR VOICE'}
+                </span>
               </div>
             </article>
           );
