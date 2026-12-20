@@ -3,7 +3,7 @@
  * Mirrors the live preview layout mathematically using Golden Ratio subdivisions.
  */
 
-import { INV_PHI, PHI_COMPLEMENT } from './goldenMath';
+import { INV_PHI, PHI_COMPLEMENT } from './goldenMath.js';
 
 function wrapText(ctx, text, maxWidth) {
   const words = (text || '').split(/\s+/);

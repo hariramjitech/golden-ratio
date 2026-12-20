@@ -3,7 +3,7 @@
  * & contrast calculation, and color harmony generators (including Golden Angle 137.5°).
  */
 
-import { GOLDEN_ANGLE_DEG } from './goldenMath';
+import { GOLDEN_ANGLE_DEG } from './goldenMath.js';
 
 export function clamp(val, min, max) {
   return Math.min(max, Math.max(min, val));
