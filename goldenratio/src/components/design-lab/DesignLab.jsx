@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Copy, Sparkles, Wand2, XCircle } from 'lucide-react';
 import { FONT_PAIRINGS } from '../../constants/fontPairings';
+import SwatchBookTab from './SwatchBookTab';
+import OpenFontsTab from './OpenFontsTab';
 import {
   evaluateWcag,
   generateHarmonyPalette,
@@ -74,7 +76,7 @@ function HarmonyWheel({ swatches }) {
 }
 
 export default function DesignLab({ onNotify }) {
-  const [subTab, setSubTab] = useState('harmony');
+  const [subTab, setSubTab] = useState('swatch-book');
 
   // Harmony state
   const [seedHex, setSeedHex] = useState('#B84A27');
@@ -164,9 +166,11 @@ export default function DesignLab({ onNotify }) {
       {/* Sub-navigation */}
       <div className="lab-tabs" role="tablist" aria-label="Design Lab modules">
         {[
+          { id: 'swatch-book', label: 'Swatch Book (Print Codes)' },
+          { id: 'open-fonts', label: 'Open Fonts & PNG Preview' },
           { id: 'harmony', label: 'Color Correlation' },
           { id: 'contrast', label: 'Contrast Checker (WCAG)' },
-          { id: 'fonts', label: 'Font Styles & Pairings' },
+          { id: 'fonts', label: 'Font Pairings' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -181,6 +185,22 @@ export default function DesignLab({ onNotify }) {
           </button>
         ))}
       </div>
+
+      {/* ── 0. OPEN PRINT SWATCH BOOK ────────────────────────────────────── */}
+      {subTab === 'swatch-book' && (
+        <SwatchBookTab
+          onNotify={onNotify}
+          onSendToContrast={(bg, fg) => {
+            setBgHex(bg);
+            setFgHex(fg);
+            setSubTab('contrast');
+            onNotify(`Loaded ${bg} & ${fg} into Contrast Checker.`);
+          }}
+        />
+      )}
+
+      {/* ── 0B. DAFONT-STYLE OPEN FONTS BROWSER ──────────────────────────── */}
+      {subTab === 'open-fonts' && <OpenFontsTab onNotify={onNotify} />}
 
       {/* ── 1. COLOR HARMONY / CORRELATION ───────────────────────────────── */}
       {subTab === 'harmony' && (
