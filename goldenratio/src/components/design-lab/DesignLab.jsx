@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Copy, Sparkles, Wand2, XCircle } from 'lucide-react';
 import { FONT_PAIRINGS } from '../../constants/fontPairings';
 import SwatchBookTab from './SwatchBookTab';
-import OpenFontsTab from './OpenFontsTab';
 import {
   evaluateWcag,
   generateHarmonyPalette,
@@ -164,12 +163,11 @@ export default function DesignLab({ onNotify }) {
       </div>
 
       {/* Sub-navigation */}
-      <div className="lab-tabs" role="tablist" aria-label="Design Lab modules">
+      <div className="lab-tabs" role="tablist" aria-label="Color Lab modules">
         {[
-          { id: 'swatch-book', label: 'Swatch Book (Print Codes)' },
-          { id: 'open-fonts', label: 'Open Fonts & PNG Preview' },
-          { id: 'harmony', label: 'Color Correlation' },
-          { id: 'contrast', label: 'Contrast Checker (WCAG)' },
+          { id: 'swatch-book', label: 'Swatch Book' },
+          { id: 'harmony', label: 'Color Harmony' },
+          { id: 'contrast', label: 'Contrast (WCAG)' },
           { id: 'fonts', label: 'Font Pairings' },
         ].map((tab) => (
           <button
@@ -198,9 +196,6 @@ export default function DesignLab({ onNotify }) {
           }}
         />
       )}
-
-      {/* ── 0B. DAFONT-STYLE OPEN FONTS BROWSER ──────────────────────────── */}
-      {subTab === 'open-fonts' && <OpenFontsTab onNotify={onNotify} />}
 
       {/* ── 1. COLOR HARMONY / CORRELATION ───────────────────────────────── */}
       {subTab === 'harmony' && (

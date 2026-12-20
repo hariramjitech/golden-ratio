@@ -1,8 +1,9 @@
 const NAV_ITEMS = [
   { id: 'overview', index: 'φ', label: 'Overview' },
   { id: 'type-scale', index: '01', label: 'Type Scale' },
-  { id: 'image-lab', index: '02', label: 'Image Checker' },
-  { id: 'design-lab', index: '03', label: 'Color & Fonts' },
+  { id: 'image-lab', index: '02', label: 'Images' },
+  { id: 'fonts', index: '03', label: 'Fonts' },
+  { id: 'design-lab', index: '04', label: 'Colors' },
 ];
 
 export default function Header({ activeTab, onSelectTab }) {
