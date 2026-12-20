@@ -4,6 +4,7 @@ import Footer from './components/layout/Footer';
 import OverviewSection from './components/overview/OverviewSection';
 import ImageLab from './components/image-lab/ImageLab';
 import TypeScaleLab from './components/type-scale/TypeScaleLab';
+import PosterStudio from './components/poster-studio/PosterStudio';
 import Toast from './components/shared/Toast';
 
 export default function App() {
@@ -32,13 +33,17 @@ export default function App() {
         {activeTab === 'overview' && <OverviewSection onSelectTab={handleSelectTab} />}
         {activeTab === 'image-lab' && <ImageLab onNotify={showToast} />}
         {activeTab === 'type-scale' && <TypeScaleLab onNotify={showToast} />}
-        {activeTab !== 'overview' && activeTab !== 'image-lab' && activeTab !== 'type-scale' && (
-          <div className="panel">
-            <div className="panel__body">
-              <p>Loading studio module: {activeTab}</p>
+        {activeTab === 'poster-studio' && <PosterStudio onNotify={showToast} />}
+        {activeTab !== 'overview' &&
+          activeTab !== 'image-lab' &&
+          activeTab !== 'type-scale' &&
+          activeTab !== 'poster-studio' && (
+            <div className="panel">
+              <div className="panel__body">
+                <p>Loading studio module: {activeTab}</p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </main>
       <Footer />
       <Toast message={toastMessage} />
