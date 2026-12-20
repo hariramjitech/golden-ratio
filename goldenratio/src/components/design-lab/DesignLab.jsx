@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Copy, Sparkles, Wand2, XCircle } from 'lucide-react';
-import { FONT_PAIRINGS } from '../../constants/fontPairings';
 import SwatchBookTab from './SwatchBookTab';
+import FontPairingPosterTab from './FontPairingPosterTab';
 import {
   evaluateWcag,
   generateHarmonyPalette,
@@ -85,10 +85,8 @@ export default function DesignLab({ onNotify }) {
   const [fgHex, setFgHex] = useState('#181615');
   const [bgHex, setBgHex] = useState('#F6F3EC');
 
-  // Font pairing studio controls
-  const [sampleHeading, setSampleHeading] = useState('Measured rhythm in every letter.');
-  const [trackingEm, setTrackingEm] = useState(-0.02);
-  const [lineHeightVal, setLineHeightVal] = useState(1.618);
+  // Poster custom colors sent from Swatch Book
+  const [posterInitialColors, setPosterInitialColors] = useState(null);
 
   const swatches = useMemo(() => generateHarmonyPalette(seedHex, harmonyMode), [seedHex, harmonyMode]);
   const contrastRatio = useMemo(() => getContrastRatio(fgHex, bgHex), [fgHex, bgHex]);
@@ -165,10 +163,10 @@ export default function DesignLab({ onNotify }) {
       {/* Sub-navigation */}
       <div className="lab-tabs" role="tablist" aria-label="Color Lab modules">
         {[
-          { id: 'swatch-book', label: 'Swatch Book' },
+          { id: 'swatch-book', label: 'Color Book (172)' },
           { id: 'harmony', label: 'Color Harmony' },
           { id: 'contrast', label: 'Contrast (WCAG)' },
-          { id: 'fonts', label: 'Font Pairings' },
+          { id: 'fonts', label: 'Pairings & Poster' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -193,6 +191,11 @@ export default function DesignLab({ onNotify }) {
             setFgHex(fg);
             setSubTab('contrast');
             onNotify(`Loaded ${bg} & ${fg} into Contrast Checker.`);
+          }}
+          onSendToPoster={(sw) => {
+            setPosterInitialColors({ bg: sw.hex, ink: getReadableInk(sw.hex), accent: sw.pairWith });
+            setSubTab('fonts');
+            onNotify(`Loaded ${sw.name} (${sw.hex}) into Poster Studio.`);
           }}
         />
       )}
@@ -534,126 +537,13 @@ export default function DesignLab({ onNotify }) {
         </div>
       )}
 
-      {/* ── 3. FONT STYLE & PAIRING STUDIO ───────────────────────────────── */}
+      {/* ── 3. FONT PAIRING & POSTER VARIATION STUDIO ────────────────────── */}
       {subTab === 'fonts' && (
-        <div className="controls-stack">
-          <div className="panel">
-            <div className="panel__body">
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '2fr 1fr 1fr',
-                  gap: '16px',
-                  alignItems: 'end',
-                }}
-              >
-                <div className="field">
-                  <label className="field__label" htmlFor="font-sample-input">
-                    Live Specimen Text
-                  </label>
-                  <input
-                    id="font-sample-input"
-                    className="input"
-                    value={sampleHeading}
-                    onChange={(e) => setSampleHeading(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <span className="field__label">
-                    <span>Letter Spacing</span>
-                    <span>{trackingEm.toFixed(3)}em</span>
-                  </span>
-                  <input
-                    type="range"
-                    min="-0.05"
-                    max="0.06"
-                    step="0.005"
-                    value={trackingEm}
-                    onChange={(e) => setTrackingEm(Number(e.target.value))}
-                  />
-                </div>
-                <div className="field">
-                  <span className="field__label">
-                    <span>Body Line Height</span>
-                    <span>{lineHeightVal.toFixed(3)}</span>
-                  </span>
-                  <input
-                    type="range"
-                    min="1.2"
-                    max="1.9"
-                    step="0.01"
-                    value={lineHeightVal}
-                    onChange={(e) => setLineHeightVal(Number(e.target.value))}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="pairing-grid">
-            {FONT_PAIRINGS.map((pair) => (
-              <article key={pair.id} className="pairing-card">
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '12px',
-                    }}
-                  >
-                    <span className="plate-eyebrow" style={{ marginBottom: 0 }}>
-                      {pair.name}
-                    </span>
-                    <span className="badge badge--pass">φ {pair.recommendedRatio}×</span>
-                  </div>
-
-                  <h3
-                    style={{
-                      fontFamily: pair.displayFamily,
-                      fontWeight: pair.displayWeight,
-                      fontSize: '2.1rem',
-                      lineHeight: 1.08,
-                      letterSpacing: `${trackingEm}em`,
-                      marginBottom: '12px',
-                    }}
-                  >
-                    {sampleHeading}
-                  </h3>
-
-                  <p
-                    style={{
-                      fontFamily: pair.bodyFamily,
-                      fontSize: '15px',
-                      lineHeight: lineHeightVal,
-                      color: 'var(--ink-secondary)',
-                    }}
-                  >
-                    Balanced pairing of <strong>{pair.displayName}</strong> for expressive display
-                    voice and <strong>{pair.bodyName}</strong> for calm, effortless reading across
-                    long paragraphs and compact interfaces.
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--rule-subtle)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                    fontSize: '12px',
-                    color: 'var(--ink-muted)',
-                  }}
-                >
-                  <span>{pair.mood}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px' }}>SIL OFL</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
+        <FontPairingPosterTab
+          key={posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}
+          onNotify={onNotify}
+          initialCustomColors={posterInitialColors}
+        />
       )}
     </section>
   );

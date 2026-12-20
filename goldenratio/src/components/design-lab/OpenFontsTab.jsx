@@ -1,17 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, Download, ExternalLink, Loader2, Search } from 'lucide-react';
+import { ArrowLeftRight, Copy, Download, ExternalLink, Loader2, Search } from 'lucide-react';
 import { OPEN_FONTS } from '../../constants/openFonts';
 
 const PAGE_SIZE = 20;
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },
+  { id: 'vibe:surreal', label: 'Surreal / Dream' },
+  { id: 'vibe:genz', label: 'Gen Z / Y2K' },
   { id: 'serif', label: 'Serif' },
   { id: 'sans-serif', label: 'Sans' },
   { id: 'display', label: 'Display' },
   { id: 'handwriting', label: 'Handwriting' },
   { id: 'monospace', label: 'Mono' },
 ];
+
+const QUICK_SPECIMEN_COLORS = [
+  { name: 'Vellum', bg: '#FCFBF7', fg: '#181615' },
+  { name: 'Acid', bg: '#0B0E14', fg: '#C9FF2E' },
+  { name: 'Volt', bg: '#F4FF52', fg: '#141414' },
+  { name: 'Dream', bg: '#2B1142', fg: '#FFE8A3' },
+  { name: 'Hot Pop', bg: '#FF2E63', fg: '#FFFFFF' },
+  { name: 'Klein', bg: '#002FA7', fg: '#FEE440' },
+  { name: 'Forest', bg: '#143632', fg: '#E9C46A' },
+];
+
+const CURATED_VIBE_BY_ID = new Map(
+  OPEN_FONTS.filter((f) => f.vibe).map((f) => [f.id, f.vibe]),
+);
 
 const TRUSTED_LIBRARIES = [
   { name: 'Google Fonts', count: '1,700+ fonts', url: 'https://fonts.google.com/', note: 'SIL OFL / Apache 2.0' },
@@ -34,6 +50,7 @@ function getFallbackCatalog() {
     id: f.id,
     family: f.name,
     category: normalizeFallbackCategory(f.category),
+    vibe: f.vibe || null,
     weights: f.weights,
     license: f.license,
     note: f.bestFor,
@@ -63,6 +80,9 @@ export default function OpenFontsTab({ onNotify }) {
   const [fontSize, setFontSize] = useState(40);
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [specBg, setSpecBg] = useState('#FCFBF7');
+  const [specFg, setSpecFg] = useState('#181615');
+  const [specUppercase, setSpecUppercase] = useState(false);
 
   // Fetch the live 1,500+ open-source Fontsource catalog (MIT / no API key required)
   useEffect(() => {
@@ -83,6 +103,7 @@ export default function OpenFontsTab({ onNotify }) {
           id: item.id,
           family: item.family,
           category: item.category || 'sans-serif',
+          vibe: CURATED_VIBE_BY_ID.get(item.id) || null,
           weights: Array.isArray(item.weights) && item.weights.length ? item.weights : [400],
           license: 'Open Source',
           note: `${item.weights?.length || 1} weights · ${(item.subsets || ['latin']).slice(0, 3).join(', ')}`,
@@ -107,12 +128,18 @@ export default function OpenFontsTab({ onNotify }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalog.filter((f) => {
-      const matchCat = category === 'all' || f.category === category;
+      const matchCat =
+        category === 'all'
+          ? true
+          : category.startsWith('vibe:')
+            ? f.vibe === category.slice(5)
+            : f.category === category;
       const matchQuery =
         !q ||
         f.family.toLowerCase().includes(q) ||
         (f.note && f.note.toLowerCase().includes(q)) ||
-        f.category.toLowerCase().includes(q);
+        f.category.toLowerCase().includes(q) ||
+        (f.vibe && f.vibe.toLowerCase().includes(q));
       return matchCat && matchQuery;
     });
   }, [catalog, category, query]);
@@ -144,7 +171,8 @@ export default function OpenFontsTab({ onNotify }) {
   const handleSavePreviewPng = useCallback(
     async (font) => {
       loadGoogleFontStylesheet(font.family);
-      const text = previewText.trim() || font.family;
+      const rawText = previewText.trim() || font.family;
+      const text = specUppercase ? rawText.toUpperCase() : rawText;
       if (document.fonts && document.fonts.ready) {
         try {
           await document.fonts.ready;
@@ -170,21 +198,25 @@ export default function OpenFontsTab({ onNotify }) {
       canvas.width = w;
       canvas.height = h;
 
-      ctx.fillStyle = '#FCFBF7';
+      ctx.fillStyle = specBg;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#E0D9CA';
+      ctx.strokeStyle = specFg;
+      ctx.globalAlpha = 0.22;
       ctx.lineWidth = 2;
       ctx.strokeRect(18, 18, w - 36, h - 36);
+      ctx.globalAlpha = 1;
 
-      ctx.fillStyle = '#181615';
+      ctx.fillStyle = specFg;
       ctx.font = `400 ${renderSize}px ${fontStack}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, padX, h / 2 - 14);
 
-      ctx.fillStyle = '#6E675E';
+      ctx.fillStyle = specFg;
+      ctx.globalAlpha = 0.65;
       ctx.font = "500 22px 'JetBrains Mono', monospace";
-      ctx.fillText(`${font.family}  ·  ${font.category}  ·  Open Source`, padX, h - 48);
+      ctx.fillText(`${font.family}  ·  ${font.category}  ·  ${specBg} / ${specFg}`, padX, h - 48);
+      ctx.globalAlpha = 1;
 
       const link = document.createElement('a');
       link.download = `${font.id}-specimen.png`;
@@ -192,7 +224,7 @@ export default function OpenFontsTab({ onNotify }) {
       link.click();
       onNotify(`Saved PNG specimen for ${font.family}!`);
     },
-    [fontSize, onNotify, previewText],
+    [fontSize, onNotify, previewText, specBg, specFg, specUppercase],
   );
 
   return (
@@ -287,6 +319,84 @@ export default function OpenFontsTab({ onNotify }) {
                 {cat.label}
               </button>
             ))}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '10px',
+              alignItems: 'center',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--rule-subtle)',
+            }}
+          >
+            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+              Export &amp; Preview Colors:
+            </span>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px' }}>
+              <input
+                type="color"
+                value={specBg}
+                onChange={(e) => setSpecBg(e.target.value.toUpperCase())}
+                aria-label="Specimen background color"
+              />
+              <span>BG</span>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px' }}>
+              <input
+                type="color"
+                value={specFg}
+                onChange={(e) => setSpecFg(e.target.value.toUpperCase())}
+                aria-label="Specimen text color"
+              />
+              <span>Text</span>
+            </label>
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={() => {
+                const prev = specBg;
+                setSpecBg(specFg);
+                setSpecFg(prev);
+              }}
+              title="Swap preview colors"
+            >
+              <ArrowLeftRight size={12} /> Swap
+            </button>
+            <button
+              type="button"
+              className={`chip ${specUppercase ? 'is-active' : ''}`}
+              onClick={() => setSpecUppercase((v) => !v)}
+            >
+              ALL CAPS
+            </button>
+            <div className="chip-group" style={{ marginLeft: 'auto' }}>
+              {QUICK_SPECIMEN_COLORS.map((p) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  title={`${p.name} (${p.bg} / ${p.fg})`}
+                  onClick={() => {
+                    setSpecBg(p.bg);
+                    setSpecFg(p.fg);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '2px',
+                    padding: '3px 6px',
+                    borderRadius: '4px',
+                    border: '1px solid var(--rule)',
+                    background: 'var(--surface-card)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ width: '10px', height: '14px', background: p.bg, border: '1px solid rgba(0,0,0,0.12)' }} />
+                  <span style={{ width: '10px', height: '14px', background: p.fg }} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -387,6 +497,11 @@ export default function OpenFontsTab({ onNotify }) {
                   fontFamily: `'${font.family}', ${fallback}`,
                   fontSize: `${fontSize}px`,
                   lineHeight: 1.18,
+                  background: specBg,
+                  color: specFg,
+                  textTransform: specUppercase ? 'uppercase' : 'none',
+                  padding: '16px 20px',
+                  borderRadius: 'var(--radius-xs)',
                 }}
               >
                 {previewText || 'The quick brown fox jumps over the lazy dog.'}

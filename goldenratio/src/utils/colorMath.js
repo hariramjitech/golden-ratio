@@ -112,6 +112,29 @@ export function hslToHex(hsl) {
   return rgbToHex(hslToRgb(hsl));
 }
 
+export function hexToCmyk(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const k = 1 - Math.max(rn, gn, bn);
+  if (k >= 1) return { c: 0, m: 0, y: 0, k: 100 };
+  const c = ((1 - rn - k) / (1 - k)) * 100;
+  const m = ((1 - gn - k) / (1 - k)) * 100;
+  const y = ((1 - bn - k) / (1 - k)) * 100;
+  return {
+    c: Math.round(c),
+    m: Math.round(m),
+    y: Math.round(y),
+    k: Math.round(k * 100),
+  };
+}
+
+export function formatCmyk(hex) {
+  const { c, m, y, k } = hexToCmyk(hex);
+  return `${c} · ${m} · ${y} · ${k}`;
+}
+
 /**
  * WCAG 2.1 relative luminance.
  */

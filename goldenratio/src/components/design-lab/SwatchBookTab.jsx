@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Copy, Eye, Info, Search } from 'lucide-react';
+import { Copy, Download, Eye, Info, Palette, Search } from 'lucide-react';
 import { OPEN_SWATCH_BOOK, SWATCH_FAMILIES } from '../../constants/swatchBook';
 import { getReadableInk, hexToHsl, hexToRgb } from '../../utils/colorMath';
 
-export default function SwatchBookTab({ onNotify, onSendToContrast }) {
+export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPoster }) {
   const [family, setFamily] = useState('All');
   const [query, setQuery] = useState('');
 
@@ -16,6 +16,7 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
         item.name.toLowerCase().includes(q) ||
         item.code.toLowerCase().includes(q) ||
         item.hex.toLowerCase().includes(q) ||
+        item.family.toLowerCase().includes(q) ||
         item.usage.toLowerCase().includes(q);
       return matchFamily && matchQuery;
     });
@@ -29,6 +30,83 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
       } catch {
         onNotify(`${label}: ${value}`);
       }
+    },
+    [onNotify],
+  );
+
+  const handleCopyFilteredCss = useCallback(async () => {
+    const lines = filtered.map((sw) => {
+      const slug = sw.code.toLowerCase();
+      return `  --${slug}: ${sw.hex}; /* ${sw.name} · CMYK ${sw.cmyk} */`;
+    });
+    const css = `:root {\n  /* PHI Atelier Open Color Book (${filtered.length} swatches) */\n${lines.join('\n')}\n}`;
+    try {
+      await navigator.clipboard.writeText(css);
+      onNotify(`Copied CSS variables for ${filtered.length} swatches!`);
+    } catch {
+      onNotify(`Prepared ${filtered.length} CSS variables.`);
+    }
+  }, [filtered, onNotify]);
+
+  const handleDownloadJson = useCallback(() => {
+    const payload = filtered.map((sw) => ({
+      ...sw,
+      rgb: hexToRgb(sw.hex),
+      hsl: hexToHsl(sw.hex),
+    }));
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `phi-color-book-${family.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+    onNotify(`Downloaded JSON color book (${filtered.length} swatches)!`);
+  }, [family, filtered, onNotify]);
+
+  const handleDownloadChipPng = useCallback(
+    (sw) => {
+      const rgb = hexToRgb(sw.hex);
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+
+      // White fan-deck card background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, 720, 960);
+
+      // Large color chip block
+      ctx.fillStyle = sw.hex;
+      ctx.fillRect(42, 42, 636, 620);
+
+      // Card hairline border
+      ctx.strokeStyle = '#E5E0D6';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, 680, 920);
+
+      // Typography block below color
+      ctx.fillStyle = '#181615';
+      ctx.font = "700 44px 'Space Grotesk', sans-serif";
+      ctx.fillText(sw.code, 52, 728);
+
+      ctx.font = "600 30px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(sw.name, 52, 774);
+
+      ctx.fillStyle = '#57534E';
+      ctx.font = "500 22px 'JetBrains Mono', monospace";
+      ctx.fillText(`HEX ${sw.hex}   ·   RGB ${rgb.r}, ${rgb.g}, ${rgb.b}`, 52, 830);
+      ctx.fillText(`CMYK ${sw.cmyk}   ·   ${sw.family}`, 52, 868);
+
+      ctx.fillStyle = '#8A847A';
+      ctx.font = "400 18px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText('PHI Atelier Open Print Color Book', 52, 912);
+
+      const link = document.createElement('a');
+      link.download = `${sw.code.toLowerCase()}-${sw.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      onNotify(`Saved swatch card PNG for ${sw.name}!`);
     },
     [onNotify],
   );
@@ -47,15 +125,30 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
         >
           <Info size={16} color="var(--accent)" style={{ flexShrink: 0 }} />
           <span>
-            <strong>Open Print Swatch Book:</strong> Curated pigment chips with HEX, RGB, CMYK, and
-            pairing guidance. Original open-source reference codes (<code>PHI-xxx</code>) — not
-            affiliated with Pantone®. Free for any project.
+            <strong>Full Open Print Color Book ({OPEN_SWATCH_BOOK.length} Swatches):</strong>{' '}
+            Complete fan-deck across 13 families (reds, pinks, neons, pastels, metallics, earth,
+            neutrals) with accurate HEX, RGB, CMYK, and HSL. Original open-source codes (
+            <code>PHI-xxx</code>) — official Pantone® PMS books are proprietary/licensed by Pantone
+            LLC, so this deck gives you a full free-for-commercial-use alternative.
           </span>
         </div>
       </div>
 
       <div className="panel">
-        <div className="panel__body">
+        <div className="panel__head">
+          <span className="panel__title">
+            Showing {filtered.length} of {OPEN_SWATCH_BOOK.length} colors
+          </span>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn--sm" onClick={handleCopyFilteredCss}>
+              <Copy size={12} /> Copy CSS
+            </button>
+            <button type="button" className="btn btn--sm btn--primary" onClick={handleDownloadJson}>
+              <Download size={12} /> Export JSON
+            </button>
+          </div>
+        </div>
+        <div className="panel__body controls-stack">
           <div
             style={{
               display: 'flex',
@@ -78,7 +171,7 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
               ))}
             </div>
 
-            <div style={{ position: 'relative', minWidth: '220px' }}>
+            <div style={{ position: 'relative', minWidth: '240px' }}>
               <Search
                 size={14}
                 style={{
@@ -93,7 +186,7 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
               <input
                 className="input"
                 style={{ paddingLeft: '32px' }}
-                placeholder="Search name, code, HEX..."
+                placeholder="Search name, code, HEX, neon..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search color swatches"
@@ -157,8 +250,8 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
                   </div>
                 </div>
 
-                <div className="fan-chip__footer">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--ink-muted)' }}>
+                <div className="fan-chip__footer" style={{ flexWrap: 'wrap', gap: '6px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--ink-muted)' }}>
                     <span
                       style={{
                         width: '12px',
@@ -170,13 +263,33 @@ export default function SwatchBookTab({ onNotify, onSendToContrast }) {
                     />
                     Pair: {sw.pairWith}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn--sm"
-                    onClick={() => onSendToContrast(sw.hex, sw.pairWith)}
-                  >
-                    <Eye size={12} /> Contrast
-                  </button>
+                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                    {onSendToPoster && (
+                      <button
+                        type="button"
+                        className="btn btn--sm"
+                        title="Use this color in Poster Studio"
+                        onClick={() => onSendToPoster(sw)}
+                      >
+                        <Palette size={11} /> Poster
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      title="Download swatch card PNG"
+                      onClick={() => handleDownloadChipPng(sw)}
+                    >
+                      <Download size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      onClick={() => onSendToContrast(sw.hex, sw.pairWith)}
+                    >
+                      <Eye size={12} /> Contrast
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>
