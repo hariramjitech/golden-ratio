@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import OverviewSection from './components/overview/OverviewSection';
+import ImageLab from './components/image-lab/ImageLab';
 import Toast from './components/shared/Toast';
 
 export default function App() {
@@ -28,7 +29,8 @@ export default function App() {
       <Header activeTab={activeTab} onSelectTab={handleSelectTab} />
       <main className="app-main">
         {activeTab === 'overview' && <OverviewSection onSelectTab={handleSelectTab} />}
-        {activeTab !== 'overview' && (
+        {activeTab === 'image-lab' && <ImageLab onNotify={showToast} />}
+        {activeTab !== 'overview' && activeTab !== 'image-lab' && (
           <div className="panel">
             <div className="panel__body">
               <p>Loading studio module: {activeTab}</p>
