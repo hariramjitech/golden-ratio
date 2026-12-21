@@ -1,7 +1,7 @@
-import { formatCmyk, getReadableInk, hexToRgb, hslToHex } from '../utils/colorMath.js';
+import { formatCmyk, getContrastRatio, getReadableInk, hexToHsl, hexToRgb, hslToHex } from '../utils/colorMath.js';
 
 /**
- * Massive Open-Source Print Color Fan Deck ("Full Book" reference — 1,280+ colors).
+ * Massive Open-Source Print Color Fan Deck ("Full Book" reference — 1,290 colors).
  *
  * Legal note: All swatch names, reference codes (PHI-xxx / FD-xxx), and strips below
  * are original open-source reference entries created for PHI Atelier. They are
@@ -117,7 +117,7 @@ const RAW_FLAGSHIP = [
   ['PHI-507', 'Liquid Silver', 'Golds & Metallic', '#C0C5CE', 'Y2K chrome posters, futuristic borders', '#111318'],
   ['PHI-508', 'Brushed Chrome', 'Golds & Metallic', '#8D99AE', 'Industrial graphics, sleek technical UI', '#0B0E14'],
   ['PHI-509', 'Gunmetal Steel', 'Golds & Metallic', '#4A4E69', 'Architectural prints, moody monochrome', '#F2E9E4'],
-  ['PHI-510', 'Pewter Mist', 'Golds & Metallic', '#9A9EA4', 'Minimalist foil stamps, subtle captions', '#16181D'],
+  ['PHI-510', 'Studio Pewter', 'Golds & Metallic', '#9A9EA4', 'Minimalist foil stamps, subtle captions', '#16181D'],
   ['PHI-511', 'Burnished Gold', 'Golds & Metallic', '#B89B5E', 'Nocturne gala posters, fine serif accents', '#10141A'],
   ['PHI-512', 'Platinum Sheen', 'Golds & Metallic', '#E5E7EB', 'Clean icy metallic neutral ground', '#111827'],
 
@@ -182,7 +182,7 @@ const RAW_FLAGSHIP = [
   ['PHI-910', 'Plum Monograph', 'Purples & Violet', '#4A2545', 'Editorial luxury, literary journals', '#F6ECE4'],
   ['PHI-911', 'Periwinkle Dusk', 'Purples & Violet', '#6665DD', 'Dynamic gradient anchor, tech posters', '#FFFFFF'],
   ['PHI-912', 'Electric Violet', 'Purples & Violet', '#9D4EDD', 'Vivid festival graphics, vibrant badges', '#10002B'],
-  ['PHI-913', 'Orchid Shadow', 'Purples & Violet', '#3C096C', 'Deep surreal purple alternative to black', '#F72585'],
+  ['PHI-913', 'Midnight Orchid', 'Purples & Violet', '#3C096C', 'Deep surreal purple alternative to black', '#F72585'],
   ['PHI-914', 'Dusty Iris', 'Purples & Violet', '#9381FF', 'Friendly retro-modern digital illustrations', '#141414'],
 
   // ── 1000 · PASTELS & DREAMCORE (12) ──────────────────────────────────────
@@ -244,17 +244,22 @@ const RAW_FLAGSHIP = [
   ['PHI-1314', 'Cool Slate', 'Neutrals & Paper', '#334155', 'Modern interface copy, dark technical UI', '#F8FAFC'],
 ];
 
-const FLAGSHIP_SWATCHES = RAW_FLAGSHIP.map(([code, name, family, hex, usage, pairWith]) => ({
-  code,
-  name,
-  family,
-  collection: 'Flagship',
-  hex: hex.toUpperCase(),
-  cmyk: formatCmyk(hex),
-  usage,
-  pairWith: pairWith.toUpperCase(),
-  stripId: null,
-}));
+const FLAGSHIP_SWATCHES = RAW_FLAGSHIP.map(([code, name, family, hex, usage, pairWith]) => {
+  const normHex = hex.toUpperCase();
+  const normPair = pairWith.toUpperCase();
+  return {
+    code,
+    name,
+    family,
+    collection: 'Flagship',
+    hex: normHex,
+    cmyk: formatCmyk(normHex),
+    usage,
+    // Keep hand-curated pairWith when it passes WCAG AA (≥ 4.5:1); otherwise pick an AA-compliant ink.
+    pairWith: getContrastRatio(normHex, normPair) >= 4.5 ? normPair : getReadableInk(normHex, true),
+    stripId: null,
+  };
+});
 
 // ── Systematic Print Fan-Deck Strip Generator (1,100+ extra swatches) ──────
 const TONE_LABELS = ['Tint', 'Mist', 'Light', 'Base', 'Rich', 'Deep', 'Shadow'];
@@ -321,10 +326,33 @@ function makeStrip({ id, title, family, collection, usage, swatches }) {
 function buildGeneratedDeck() {
   const strips = [];
   const flat = [];
+  const usedHexes = new Set(FLAGSHIP_SWATCHES.map((sw) => sw.hex));
+
+  const ensureUniqueHex = (rawHex) => {
+    let candidate = rawHex.toUpperCase();
+    if (!usedHexes.has(candidate)) {
+      usedHexes.add(candidate);
+      return candidate;
+    }
+    const base = hexToHsl(candidate);
+    for (let step = 1; step <= 20; step += 1) {
+      const next = hslToHex({
+        h: (base.h + step * 3) % 360,
+        s: Math.min(100, Math.max(0, base.s + (step % 2 === 0 ? step : -step))),
+        l: Math.min(99, Math.max(2, base.l + (step % 3 === 0 ? -1 : 0))),
+      }).toUpperCase();
+      if (!usedHexes.has(next)) {
+        usedHexes.add(next);
+        return next;
+      }
+    }
+    usedHexes.add(candidate);
+    return candidate;
+  };
 
   const pushStrip = (stripId, title, family, collection, usage, entries) => {
     const items = entries.map((e, idx) => {
-      const hex = e.hex.toUpperCase();
+      const hex = ensureUniqueHex(e.hex);
       const sw = {
         code: `${stripId}-${String(idx + 1).padStart(2, '0')}`,
         name: e.name,
@@ -333,7 +361,7 @@ function buildGeneratedDeck() {
         hex,
         cmyk: formatCmyk(hex),
         usage,
-        pairWith: getReadableInk(hex),
+        pairWith: getReadableInk(hex, true),
         stripId,
       };
       flat.push(sw);

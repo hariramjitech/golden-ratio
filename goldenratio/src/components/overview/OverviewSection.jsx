@@ -213,7 +213,7 @@ export default function OverviewSection({ onSelectTab, onNotify }) {
                   <span className="studio-card__num" style={{ marginBottom: 0 }}>
                     {studio.num}
                   </span>
-                  <Icon size={17} color="#B84A27" />
+                  <Icon size={17} color="var(--accent)" />
                 </div>
                 <h2 className="studio-card__title">{studio.title}</h2>
                 <p className="studio-card__desc">{studio.desc}</p>
@@ -265,7 +265,7 @@ export default function OverviewSection({ onSelectTab, onNotify }) {
                   key={lib.name}
                   href={lib.url}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="font-lib-card"
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

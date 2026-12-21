@@ -18,7 +18,7 @@ import {
   SWATCH_COLLECTIONS,
   SWATCH_FAMILIES,
 } from '../../constants/swatchBook';
-import { getReadableInk, hexToHsl, hexToRgb, normalizeHex } from '../../utils/colorMath';
+import { formatCmykCss, getReadableInk, hexToHsl, hexToRgb, normalizeHex } from '../../utils/colorMath';
 
 const GRID_PAGE = 48;
 const STRIP_PAGE = 24;
@@ -128,7 +128,14 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
   }, [family, filteredSwatches, onNotify]);
 
   const handleDownloadChipPng = useCallback(
-    (sw) => {
+    async (sw) => {
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // proceed safely
+        }
+      }
       const rgb = hexToRgb(sw.hex);
       const canvas = document.createElement('canvas');
       canvas.width = 720;
@@ -365,8 +372,9 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
             <Info size={13} style={{ flexShrink: 0 }} />
             <span>
               Click any color to copy its HEX and paste straight into Canva&apos;s color picker.
-              Original open-source fan deck (<code>PHI-xxx</code> / <code>C/M/P/N/E/S/F/G</code>) —
-              Pantone® PMS books are proprietary/licensed by Pantone LLC.
+              CMYK values are approximate (unprofiled sRGB conversion). Original open-source fan deck (
+              <code>PHI-xxx</code> / <code>C/M/P/N/E/S/F/G</code>) — Pantone® PMS books are
+              proprietary/licensed by Pantone LLC.
             </span>
           </div>
         </div>
@@ -432,7 +440,7 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
               <button
                 type="button"
                 className="spec-pill"
-                onClick={() => handleCopy(`CMYK(${selectedSwatch.cmyk})`, 'CMYK')}
+                onClick={() => handleCopy(formatCmykCss(selectedSwatch.hex), 'CMYK')}
               >
                 <span>CMYK</span> <strong>{selectedSwatch.cmyk}</strong> <Copy size={11} />
               </button>
@@ -546,8 +554,17 @@ export default function SwatchBookTab({ onNotify, onSendToContrast, onSendToPost
                 <article
                   key={sw.code}
                   className="fan-chip"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${sw.code} ${sw.name} (${sw.hex})`}
                   style={{ cursor: 'pointer' }}
                   onClick={() => setSelectedSwatch(sw)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedSwatch(sw);
+                    }
+                  }}
                 >
                   <div className="fan-chip__color" style={{ background: sw.hex, color: ink }}>
                     <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>

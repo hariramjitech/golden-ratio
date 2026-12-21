@@ -179,6 +179,7 @@ export default function TypeScaleLab({ onNotify }) {
                       <button
                         key={px}
                         type="button"
+                        aria-pressed={anchorSize === px}
                         className={`chip ${anchorSize === px ? 'is-active' : ''}`}
                         onClick={() => setAnchorSize(px)}
                       >
@@ -214,6 +215,7 @@ export default function TypeScaleLab({ onNotify }) {
                       min="0"
                       max="10"
                       value={stepsUp}
+                      aria-label="Number of larger steps"
                       onChange={(e) => {
                         const v = parseInt(e.target.value, 10);
                         if (!Number.isNaN(v)) setStepsUp(clamp(v, 0, 10));
@@ -252,6 +254,7 @@ export default function TypeScaleLab({ onNotify }) {
                       min="0"
                       max="10"
                       value={stepsDown}
+                      aria-label="Number of smaller steps"
                       onChange={(e) => {
                         const v = parseInt(e.target.value, 10);
                         if (!Number.isNaN(v)) setStepsDown(clamp(v, 0, 10));
@@ -295,6 +298,7 @@ export default function TypeScaleLab({ onNotify }) {
                       max="2.0"
                       step="0.005"
                       value={ratio}
+                      aria-label="Scale multiplier ratio"
                       onChange={(e) => {
                         const v = parseFloat(e.target.value);
                         if (!Number.isNaN(v)) setRatio(clamp(v, 1.05, 2.0));
@@ -310,6 +314,7 @@ export default function TypeScaleLab({ onNotify }) {
                   </div>
                   <button
                     type="button"
+                    aria-pressed={Math.abs(ratio - PHI) < 0.005}
                     className={`chip ${Math.abs(ratio - PHI) < 0.005 ? 'is-active' : ''}`}
                     onClick={() => setRatio(1.618)}
                   >
@@ -356,6 +361,7 @@ export default function TypeScaleLab({ onNotify }) {
                     <button
                       key={rm.id}
                       type="button"
+                      aria-pressed={rounding === rm.id}
                       className={`chip ${rounding === rm.id ? 'is-active' : ''}`}
                       onClick={() => setRounding(rm.id)}
                     >

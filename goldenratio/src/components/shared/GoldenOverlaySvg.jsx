@@ -37,7 +37,7 @@ export default function GoldenOverlaySvg({
   return (
     <svg
       viewBox={`0 0 ${safeW} ${safeH}`}
-      preserveAspectRatio="none"
+      preserveAspectRatio="xMidYMid meet"
       className={className}
       style={{ opacity }}
       aria-hidden="true"
@@ -52,16 +52,17 @@ export default function GoldenOverlaySvg({
           fill="none"
           stroke={color}
           strokeWidth={strokeWidth * 0.7}
+          vectorEffect="non-scaling-stroke"
           strokeOpacity="0.45"
         />
 
         {/* Golden Ratio Phi Grid (38.2% / 61.8%) */}
         {showPhi && (
           <g stroke={color} strokeWidth={strokeWidth * 0.75} strokeDasharray="6 6" strokeOpacity="0.85">
-            <line x1={phiGrid.v1} y1={0} x2={phiGrid.v1} y2={safeH} />
-            <line x1={phiGrid.v2} y1={0} x2={phiGrid.v2} y2={safeH} />
-            <line x1={0} y1={phiGrid.h1} x2={safeW} y2={phiGrid.h1} />
-            <line x1={0} y1={phiGrid.h2} x2={safeW} y2={phiGrid.h2} />
+            <line x1={phiGrid.v1} y1={0} x2={phiGrid.v1} y2={safeH} vectorEffect="non-scaling-stroke" />
+            <line x1={phiGrid.v2} y1={0} x2={phiGrid.v2} y2={safeH} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={phiGrid.h1} x2={safeW} y2={phiGrid.h1} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={phiGrid.h2} x2={safeW} y2={phiGrid.h2} vectorEffect="non-scaling-stroke" />
             {showFocalDot && (
               <>
                 <circle cx={phiGrid.v1} cy={phiGrid.h1} r={strokeWidth * 2.2} fill={color} stroke="none" />
@@ -76,20 +77,20 @@ export default function GoldenOverlaySvg({
         {/* Rule of Thirds (33.3% / 66.7%) */}
         {showThirds && (
           <g stroke={color} strokeWidth={strokeWidth * 0.85} strokeOpacity="0.9">
-            <line x1={safeW / 3} y1={0} x2={safeW / 3} y2={safeH} />
-            <line x1={(safeW * 2) / 3} y1={0} x2={(safeW * 2) / 3} y2={safeH} />
-            <line x1={0} y1={safeH / 3} x2={safeW} y2={safeH / 3} />
-            <line x1={0} y1={(safeH * 2) / 3} x2={safeW} y2={(safeH * 2) / 3} />
+            <line x1={safeW / 3} y1={0} x2={safeW / 3} y2={safeH} vectorEffect="non-scaling-stroke" />
+            <line x1={(safeW * 2) / 3} y1={0} x2={(safeW * 2) / 3} y2={safeH} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={safeH / 3} x2={safeW} y2={safeH / 3} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={(safeH * 2) / 3} x2={safeW} y2={(safeH * 2) / 3} vectorEffect="non-scaling-stroke" />
           </g>
         )}
 
         {/* Baroque & Reciprocal Diagonals */}
         {showDiag && (
           <g stroke={color} strokeWidth={strokeWidth * 0.55} strokeOpacity="0.6">
-            <line x1={0} y1={safeH} x2={safeW} y2={0} />
-            <line x1={0} y1={0} x2={safeW} y2={safeH} />
-            <line x1={0} y1={0} x2={phiGrid.v1} y2={safeH} strokeDasharray="4 5" />
-            <line x1={safeW} y1={safeH} x2={phiGrid.v2} y2={0} strokeDasharray="4 5" />
+            <line x1={0} y1={safeH} x2={safeW} y2={0} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={0} x2={safeW} y2={safeH} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={0} x2={phiGrid.v1} y2={safeH} strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
+            <line x1={safeW} y1={safeH} x2={phiGrid.v2} y2={0} strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
           </g>
         )}
 

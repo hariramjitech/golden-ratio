@@ -21,6 +21,8 @@ export const DAFONT_CATEGORIES = [
   { id: 'tag:techno', label: 'Techno / Sci-Fi' },
   { id: 'tag:pixel', label: 'Pixel' },
   { id: 'tag:editorial', label: 'Editorial Serif' },
+  { id: 'display', label: 'Display' },
+  { id: 'serif', label: 'Serif' },
   { id: 'handwriting', label: 'Handwriting' },
   { id: 'monospace', label: 'Mono / Typewriter' },
   { id: 'sans-serif', label: 'Sans' },
@@ -99,11 +101,11 @@ const CURATED_LIST = [
   ['rubik-wet-paint', 'Rubik Wet Paint', 'display', ['horror', 'graffiti'], 'Dripping liquid horror/street display'],
   ['rubik-burned', 'Rubik Burned', 'display', ['horror'], 'Charred eroded flame edges'],
   ['rubik-storm', 'Rubik Storm', 'display', ['horror'], 'Windswept static distortion display'],
-  ['rubik-iso', 'Rubik Iso', 'display', ['horror', 'wide'], 'Isometric 3D optical wireframe'],
-  ['rubik-puddles', 'Rubik Puddles', 'display', ['horror', 'retro'], 'Blobby melting acid puddles'],
-  ['rubik-maze', 'Rubik Maze', 'display', ['horror', 'techno'], 'Labyrinth geometric optical lines'],
+  ['rubik-iso', 'Rubik Iso', 'display', ['techno', 'wide'], 'Isometric 3D optical wireframe'],
+  ['rubik-puddles', 'Rubik Puddles', 'display', ['retro'], 'Blobby melting acid puddles'],
+  ['rubik-maze', 'Rubik Maze', 'display', ['techno'], 'Labyrinth geometric optical lines'],
   ['rubik-distressed', 'Rubik Distressed', 'display', ['horror', 'graffiti'], 'Grunge stamped distressed texture'],
-  ['rubik-vinyl', 'Rubik Vinyl', 'display', ['horror', 'retro'], 'Thick glossy sticker outline'],
+  ['rubik-vinyl', 'Rubik Vinyl', 'display', ['retro'], 'Thick glossy sticker outline'],
   ['rubik-broken-fax', 'Rubik Broken Fax', 'display', ['horror', 'techno'], 'Lo-fi scanline fax distortion'],
   ['climate-crisis', 'Climate Crisis', 'display', ['horror', 'wide'], 'Sculpted melting surreal display'],
   ['creepster', 'Creepster', 'display', ['horror'], 'Classic spooky drip movie title'],
@@ -143,7 +145,7 @@ const CURATED_LIST = [
 
   // ── RETRO / GROOVY / Y2K / BUBBLE ─────────────────────────────────────────
   ['shrikhand', 'Shrikhand', 'display', ['retro'], 'Liquid groovy 70s italic display'],
-  ['rubik-bubbles', 'Rubik Bubbles', 'display', ['retro', 'horror'], 'Inflated 3D pop-art bubble letters'],
+  ['rubik-bubbles', 'Rubik Bubbles', 'display', ['retro'], 'Inflated 3D pop-art bubble letters'],
   ['oi', 'Oi', 'display', ['retro', 'wide'], 'Ultra-fat sculptural risograph serif'],
   ['modak', 'Modak', 'display', ['retro'], 'Soft blobby puffy cloud display'],
   ['righteous', 'Righteous', 'display', ['retro'], 'Clean retro-pop geometric display'],
@@ -215,6 +217,13 @@ const CURATED_LIST = [
   ['xanh-mono', 'Xanh Mono', 'monospace', ['editorial', 'tall'], 'High-contrast poetic serif mono'],
   ['syne-mono', 'Syne Mono', 'monospace', ['wide', 'retro'], 'Eccentric artistic wide monospace'],
   ['martian-mono', 'Martian Mono', 'monospace', ['wide', 'techno'], 'Brutalist wide technical monospace'],
+
+  // ── ESSENTIAL UI & PAIRING SANS (Offline Handoff Support) ──────────────────
+  ['plus-jakarta-sans', 'Plus Jakarta Sans', 'sans-serif', ['editorial'], 'Clean geometric warm grotesque for pairings & UI'],
+  ['inter', 'Inter', 'sans-serif', [], 'Neutral high-legibility workhorse sans-serif'],
+  ['space-grotesk', 'Space Grotesk', 'sans-serif', ['techno'], 'Quirky proportional neo-grotesk display & UI'],
+  ['work-sans', 'Work Sans', 'sans-serif', [], 'Open relaxed neo-grotesk for clean reading'],
+  ['dm-sans', 'DM Sans', 'sans-serif', [], 'Low-contrast modern geometric body sans'],
 ];
 
 function getGoogleFontsUrl(familyName) {
@@ -239,39 +248,40 @@ export const CURATED_NOTE_BY_ID = new Map(OPEN_FONTS.map((f) => [f.id, f.note]))
  * Automatically classifies any live Fontsource font family name into DaFont-style tags
  * so users get hundreds of hits in Tall, Wide, Gothic, Script, Graffiti, Pixel, etc.
  */
-export function inferDaFontTags(familyName, category) {
+export function inferDaFontTags(familyName, category, id) {
   const n = (familyName || '').toLowerCase();
-  const base = CURATED_TAGS_BY_ID.get(familyName.toLowerCase().replace(/\s+/g, '-')) || [];
+  const slug = id || n.replace(/\s+/g, '-');
+  const base = CURATED_TAGS_BY_ID.get(slug) || [];
   const tags = new Set(base);
 
-  if (/condensed|narrow|compressed|tall|gothic|oswald|bebas|anton|teko|six caps|shoulders|pathway|yanone/.test(n)) {
+  if (/\b(condensed|narrow|compressed|tall|oswald|bebas|anton|teko|six caps|shoulders|pathway|yanone|league gothic)\b/.test(n)) {
     tags.add('tall');
   }
-  if (/extended|wide|expanded|unbounded|syncopate|michroma|bruno|monoton|bungee/.test(n)) {
+  if (/\b(extended|wide|expanded|unbounded|syncopate|michroma|bruno|monoton|bungee)\b/.test(n)) {
     tags.add('wide');
   }
-  if (/fraktur|gotisch|gothic|pirata|medieval|almendra|texturina|cinzel|blackletter|uncial|fell/.test(n)) {
+  if (/\b(fraktur|gotisch|pirata|medieval|almendra|texturina|cinzel|blackletter|uncial|fell|cloister|germania)\b/.test(n)) {
     tags.add('gothic');
   }
-  if (/glitch|creep|nosifer|butcher|eater|metal|wet paint|burned|storm|distress|broken|horror|chiller|monster|zombie|blood|grunge|crack/.test(n)) {
+  if (/\b(glitch|creep\w*|nosifer|butcher\w*|eater|metal mania|wet paint|burned|storm|distressed|broken fax|horror|chiller|monster|zombie|blood|grunge)\b/.test(n)) {
     tags.add('horror');
   }
-  if (/graffiti|spray|marker|brush|sedgwick|bangers|freckle|rock salt|paint|chalk|comic|cartoon|street|sketch|hatch/.test(n)) {
+  if (/\b(graffiti|spray|marker|sedgwick|bangers|freckle|rock salt|paint|chalk|comic|cartoon|street|sketch|hatch)\b/.test(n)) {
     tags.add('graffiti');
   }
-  if (/script|callig|vibes|brush|parisienne|sacramento|tangerine|allura|italianno|pacifico|pinyon|alex|signature|cursive|la belle|herr|mrs|monsieur|marck|courgette/.test(n)) {
+  if (/\b(script|callig\w*|vibes|brush|parisienne|sacramento|tangerine|allura|italianno|pacifico|pinyon|alex brush|signature|cursive|la belle|herr von|mrs saint|monsieur|marck|courgette)\b/.test(n)) {
     tags.add('script');
   }
-  if (/retro|groovy|bubble|shrikhand|modak|oi|fascinate|limelight|disco|psyched|funky|righteous|titan|lobster|bungee|vintage|deco|plaster|faster/.test(n)) {
+  if (/\b(retro|groovy|bubble\w*|shrikhand|modak|oi|fascinate|limelight|disco|psyched\w*|funky|righteous|titan|lobster|bungee|vintage|deco|plaster|faster)\b/.test(n)) {
     tags.add('retro');
   }
-  if (/orbitron|audio|cyber|tech|oxanium|electro|chakra|rajdhani|iceland|aldrich|nova|goldman|tektur|tourney|zen|exo|space|future|robot|matrix|turret|bruno|michroma/.test(n)) {
+  if (/\b(orbitron|audiowide|cyber|tech\w*|oxanium|electrolize|chakra|rajdhani|iceland|aldrich|nova square|goldman|tektur|tourney|exo|space mono|space grotesk|futur\w*|matrix|turret|bruno|michroma)\b/.test(n)) {
     tags.add('techno');
   }
-  if (/pixel|silkscreen|press start|vt323|dotgothic|micro|jersey|8bit|bitmap|arcade|tiny5|workbench|coral pixels/.test(n)) {
+  if (/\b(pixel\w*|silkscreen|press start|vt323|dotgothic16|micro 5|jersey|8bit|bitmap|arcade|tiny5|workbench|coral pixels)\b/.test(n)) {
     tags.add('pixel');
   }
-  if (category === 'serif' || /serif|bodoni|playfair|fraunces|cormorant|garamond|baskerville|didot|italiana|gloock|prata|abril|yeseva|rozha/.test(n)) {
+  if (category === 'serif' || /\b(serif|bodoni|playfair|fraunces|cormorant|garamond|baskerville|didot|italiana|gloock|prata|abril|yeseva|rozha)\b/.test(n)) {
     if (!tags.has('gothic')) tags.add('editorial');
   }
 

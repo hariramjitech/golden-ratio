@@ -9,6 +9,12 @@ export function clamp(val, min, max) {
   return Math.min(max, Math.max(min, val));
 }
 
+export function isValidHex(hex) {
+  if (!hex || typeof hex !== 'string') return false;
+  const cleaned = hex.replace('#', '').trim();
+  return /^[0-9a-fA-F]{3}$/.test(cleaned) || /^[0-9a-fA-F]{6}$/.test(cleaned);
+}
+
 export function normalizeHex(hex) {
   if (!hex || typeof hex !== 'string') return '#000000';
   const cleaned = hex.replace('#', '').trim();
@@ -135,6 +141,11 @@ export function formatCmyk(hex) {
   return `${c} · ${m} · ${y} · ${k}`;
 }
 
+export function formatCmykCss(hex) {
+  const { c, m, y, k } = hexToCmyk(hex);
+  return `cmyk(${c}%, ${m}%, ${y}%, ${k}%)`;
+}
+
 /**
  * WCAG 2.1 relative luminance.
  */
@@ -142,7 +153,7 @@ export function getRelativeLuminance(hex) {
   const { r, g, b } = hexToRgb(hex);
   const linearize = (channel) => {
     const s = channel / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   };
   return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
 }
@@ -192,11 +203,18 @@ export function suggestAccessibleForeground(fgHex, bgHex, targetRatio = 4.5) {
 
 /**
  * Returns a crisp legible text color (#181615 or #FCFBF7) for any swatch background.
+ * When `enforceAA` is true and neither brand ink reaches 4.5:1 (mid-luminance colors),
+ * falls back to pure #000000 or #FFFFFF (mathematically guaranteed ≥ 4.58:1).
  */
-export function getReadableInk(bgHex) {
-  return getContrastRatio('#181615', bgHex) >= getContrastRatio('#FCFBF7', bgHex)
-    ? '#181615'
-    : '#FCFBF7';
+export function getReadableInk(bgHex, enforceAA = false) {
+  const darkRatio = getContrastRatio('#181615', bgHex);
+  const lightRatio = getContrastRatio('#FCFBF7', bgHex);
+  const preferred = darkRatio >= lightRatio ? '#181615' : '#FCFBF7';
+  const bestRatio = Math.max(darkRatio, lightRatio);
+  if (!enforceAA || bestRatio >= 4.5) return preferred;
+  return getContrastRatio('#000000', bgHex) >= getContrastRatio('#FFFFFF', bgHex)
+    ? '#000000'
+    : '#FFFFFF';
 }
 
 /**

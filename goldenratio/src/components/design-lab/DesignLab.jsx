@@ -9,9 +9,18 @@ import {
   getContrastRatio,
   getReadableInk,
   hexToHsl,
+  hslToHex,
+  isValidHex,
   normalizeHex,
   suggestAccessibleForeground,
 } from '../../utils/colorMath';
+
+const DESIGN_TABS = [
+  { id: 'swatch-book', label: `Color Book (${OPEN_SWATCH_BOOK.length.toLocaleString()})` },
+  { id: 'harmony', label: 'Color Harmony' },
+  { id: 'contrast', label: 'Contrast (WCAG)' },
+  { id: 'fonts', label: 'Pairings & Poster' },
+];
 
 const HARMONY_MODES = [
   { id: 'golden-angle', label: 'Golden Angle (137.5°)' },
@@ -24,53 +33,48 @@ const HARMONY_MODES = [
 
 const SEED_PRESETS = ['#B84A27', '#1F4E46', '#1E3A8A', '#926F34', '#7C3AED', '#9E2A2B'];
 
+const WHEEL_SIZE = 220;
+const WHEEL_CX = WHEEL_SIZE / 2;
+const WHEEL_CY = WHEEL_SIZE / 2;
+const WHEEL_RADIUS = 84;
+// Build subtle conic-like hue wheel from 36 segments (10° each)
+const WHEEL_SEGMENTS = Array.from({ length: 36 }, (_, i) => {
+  const a1 = ((i * 10 - 90) * Math.PI) / 180;
+  const a2 = (((i + 1) * 10 - 90) * Math.PI) / 180;
+  const x1 = WHEEL_CX + (WHEEL_RADIUS + 12) * Math.cos(a1);
+  const y1 = WHEEL_CY + (WHEEL_RADIUS + 12) * Math.sin(a1);
+  const x2 = WHEEL_CX + (WHEEL_RADIUS + 12) * Math.cos(a2);
+  const y2 = WHEEL_CY + (WHEEL_RADIUS + 12) * Math.sin(a2);
+  return {
+    hue: i * 10,
+    d: `M ${WHEEL_CX} ${WHEEL_CY} L ${x1} ${y1} A ${WHEEL_RADIUS + 12} ${WHEEL_RADIUS + 12} 0 0 1 ${x2} ${y2} Z`,
+  };
+});
+
 function HarmonyWheel({ swatches }) {
-  const size = 220;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = 84;
-
-  // Build subtle conic-like hue wheel from 24 segments
-  const segments = useMemo(() => {
-    const arr = [];
-    for (let i = 0; i < 36; i += 1) {
-      const a1 = ((i * 10 - 90) * Math.PI) / 180;
-      const a2 = (((i + 1) * 10 - 90) * Math.PI) / 180;
-      const x1 = cx + (radius + 12) * Math.cos(a1);
-      const y1 = cy + (radius + 12) * Math.sin(a1);
-      const x2 = cx + (radius + 12) * Math.cos(a2);
-      const y2 = cy + (radius + 12) * Math.sin(a2);
-      arr.push({
-        hue: i * 10,
-        d: `M ${cx} ${cy} L ${x1} ${y1} A ${radius + 12} ${radius + 12} 0 0 1 ${x2} ${y2} Z`,
-      });
-    }
-    return arr;
-  }, [cx, cy]);
-
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
       style={{ width: '100%', maxWidth: '230px', display: 'block', margin: '0 auto' }}
       aria-label="Color harmony wheel"
     >
-      {segments.map((seg) => (
+      {WHEEL_SEGMENTS.map((seg) => (
         <path key={seg.hue} d={seg.d} fill={`hsl(${seg.hue}, 62%, 56%)`} opacity="0.22" />
       ))}
-      <circle cx={cx} cy={cy} r={radius - 18} fill="var(--paper-elevated)" stroke="var(--rule)" />
+      <circle cx={WHEEL_CX} cy={WHEEL_CY} r={WHEEL_RADIUS - 18} fill="var(--paper-elevated)" stroke="var(--rule)" />
       {swatches.map((sw, idx) => {
         const angle = ((sw.hsl.h - 90) * Math.PI) / 180;
-        const dist = radius * (0.62 + (sw.hsl.s / 100) * 0.34);
-        const x = cx + dist * Math.cos(angle);
-        const y = cy + dist * Math.sin(angle);
+        const dist = WHEEL_RADIUS * (0.62 + (sw.hsl.s / 100) * 0.34);
+        const x = WHEEL_CX + dist * Math.cos(angle);
+        const y = WHEEL_CY + dist * Math.sin(angle);
         return (
           <g key={`${sw.label}-${idx}`}>
-            <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--ink)" strokeOpacity="0.25" strokeWidth="1.2" />
+            <line x1={WHEEL_CX} y1={WHEEL_CY} x2={x} y2={y} stroke="var(--ink)" strokeOpacity="0.25" strokeWidth="1.2" />
             <circle cx={x} cy={y} r="10" fill={sw.hex} stroke="#FFFFFF" strokeWidth="2.5" />
           </g>
         );
       })}
-      <circle cx={cx} cy={cy} r="4" fill="var(--ink)" />
+      <circle cx={WHEEL_CX} cy={WHEEL_CY} r="4" fill="var(--ink)" />
     </svg>
   );
 }
@@ -80,18 +84,45 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
 
   // Harmony state
   const [seedHex, setSeedHex] = useState('#B84A27');
+  const [seedDraft, setSeedDraft] = useState('#B84A27');
   const [harmonyMode, setHarmonyMode] = useState('golden-angle');
 
   // Contrast state
   const [fgHex, setFgHex] = useState('#181615');
+  const [fgDraft, setFgDraft] = useState('#181615');
   const [bgHex, setBgHex] = useState('#F6F3EC');
+  const [bgDraft, setBgDraft] = useState('#F6F3EC');
 
   // Poster custom colors sent from Swatch Book
   const [posterInitialColors, setPosterInitialColors] = useState(null);
 
   const swatches = useMemo(() => generateHarmonyPalette(seedHex, harmonyMode), [seedHex, harmonyMode]);
+  const weightedSwatches = useMemo(() => {
+    if (harmonyMode === 'complementary') return [swatches[0], swatches[1], swatches[3]];
+    if (harmonyMode === 'analogous') return [swatches[2], swatches[1], swatches[4]];
+    if (harmonyMode === 'monochromatic') return [swatches[0], swatches[2], swatches[4]];
+    return [swatches[0], swatches[1], swatches[2]];
+  }, [harmonyMode, swatches]);
   const contrastRatio = useMemo(() => getContrastRatio(fgHex, bgHex), [fgHex, bgHex]);
   const wcag = useMemo(() => evaluateWcag(contrastRatio), [contrastRatio]);
+
+  const applySeed = useCallback((hex) => {
+    const norm = normalizeHex(hex);
+    setSeedHex(norm);
+    setSeedDraft(norm);
+  }, []);
+
+  const applyFg = useCallback((hex) => {
+    const norm = normalizeHex(hex);
+    setFgHex(norm);
+    setFgDraft(norm);
+  }, []);
+
+  const applyBg = useCallback((hex) => {
+    const norm = normalizeHex(hex);
+    setBgHex(norm);
+    setBgDraft(norm);
+  }, []);
 
   const handleCopyHex = useCallback(
     async (hex) => {
@@ -106,41 +137,41 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
   );
 
   const handleRandomSeed = useCallback(() => {
-    const hue = Math.floor(Math.random() * 360);
+    const h = Math.floor(Math.random() * 360);
     const s = 55 + Math.floor(Math.random() * 30);
     const l = 38 + Math.floor(Math.random() * 20);
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = `hsl(${hue}, ${s}%, ${l}%)`;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
-    setSeedHex(`#${toHex(r)}${toHex(g)}${toHex(b)}`);
-  }, []);
+    applySeed(hslToHex({ h, s, l }));
+  }, [applySeed]);
 
   const handleSwapColors = useCallback(() => {
-    setFgHex(bgHex);
-    setBgHex(fgHex);
-  }, [bgHex, fgHex]);
+    applyFg(bgHex);
+    applyBg(fgHex);
+  }, [applyBg, applyFg, bgHex, fgHex]);
 
   const handleAutoFix = useCallback(
     (target) => {
       const fixed = suggestAccessibleForeground(fgHex, bgHex, target);
-      setFgHex(fixed);
+      applyFg(fixed);
       onNotify(`Adjusted ink to ${fixed} to meet ${target}:1 contrast.`);
     },
-    [bgHex, fgHex, onNotify],
+    [applyFg, bgHex, fgHex, onNotify],
   );
 
   const handleSendToContrast = useCallback(() => {
     if (swatches.length < 2) return;
-    setBgHex(swatches[0].hex);
-    setFgHex(getReadableInk(swatches[0].hex));
+    applyBg(swatches[0].hex);
+    applyFg(getReadableInk(swatches[0].hex, true));
     setSubTab('contrast');
     onNotify('Loaded primary swatch into Contrast Checker.');
-  }, [onNotify, swatches]);
+  }, [applyBg, applyFg, onNotify, swatches]);
+
+  const handleTabKeyDown = useCallback((e, idx) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowRight' ? 1 : -1;
+    const nextIdx = (idx + delta + DESIGN_TABS.length) % DESIGN_TABS.length;
+    setSubTab(DESIGN_TABS[nextIdx].id);
+  }, []);
 
   const seedHsl = useMemo(() => hexToHsl(seedHex), [seedHex]);
 
@@ -149,9 +180,7 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
       <div className="plate-header">
         <div>
           <div className="plate-eyebrow">
-            <span>PLATE 04</span>
-            <span>·</span>
-            <span>COLOR, CONTRAST &amp; TYPE</span>
+            <span>04 · COLOR, CONTRAST &amp; TYPE</span>
           </div>
           <h1 className="plate-title">Design Lab</h1>
         </div>
@@ -163,20 +192,18 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
 
       {/* Sub-navigation */}
       <div className="lab-tabs" role="tablist" aria-label="Color Lab modules">
-        {[
-          { id: 'swatch-book', label: `Color Book (${OPEN_SWATCH_BOOK.length.toLocaleString()})` },
-          { id: 'harmony', label: 'Color Harmony' },
-          { id: 'contrast', label: 'Contrast (WCAG)' },
-          { id: 'fonts', label: 'Pairings & Poster' },
-        ].map((tab) => (
+        {DESIGN_TABS.map((tab, idx) => (
           <button
             key={tab.id}
+            id={`design-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={subTab === tab.id}
+            aria-controls={`design-panel-${tab.id}`}
+            tabIndex={subTab === tab.id ? 0 : -1}
             className={`chip ${subTab === tab.id ? 'is-active' : ''}`}
-            style={{ border: 'none' }}
             onClick={() => setSubTab(tab.id)}
+            onKeyDown={(e) => handleTabKeyDown(e, idx)}
           >
             {tab.label}
           </button>
@@ -185,25 +212,27 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
 
       {/* ── 0. OPEN PRINT SWATCH BOOK ────────────────────────────────────── */}
       {subTab === 'swatch-book' && (
+        <div role="tabpanel" id="design-panel-swatch-book" aria-labelledby="design-tab-swatch-book">
         <SwatchBookTab
           onNotify={onNotify}
           onSendToContrast={(bg, fg) => {
-            setBgHex(bg);
-            setFgHex(fg);
+            applyBg(bg);
+            applyFg(fg);
             setSubTab('contrast');
             onNotify(`Loaded ${bg} & ${fg} into Contrast Checker.`);
           }}
           onSendToPoster={(sw) => {
-            setPosterInitialColors({ bg: sw.hex, ink: getReadableInk(sw.hex), accent: sw.pairWith });
+            setPosterInitialColors({ bg: sw.hex, ink: getReadableInk(sw.hex, true), accent: sw.pairWith });
             setSubTab('fonts');
             onNotify(`Loaded ${sw.name} (${sw.hex}) into Pairings & Poster.`);
           }}
         />
+        </div>
       )}
 
       {/* ── 1. COLOR HARMONY / CORRELATION ───────────────────────────────── */}
       {subTab === 'harmony' && (
-        <div className="workbench-grid">
+        <div role="tabpanel" id="design-panel-harmony" aria-labelledby="design-tab-harmony" className="workbench-grid">
           <aside className="controls-stack">
             <div className="panel">
               <div className="panel__head">
@@ -216,17 +245,22 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <input
                     type="color"
-                    value={normalizeHex(seedHex)}
-                    onChange={(e) => setSeedHex(e.target.value.toUpperCase())}
+                    value={seedHex}
+                    onChange={(e) => applySeed(e.target.value)}
                     aria-label="Pick seed color"
                   />
                   <input
-                    className="input"
-                    value={seedHex}
-                    onChange={(e) => setSeedHex(e.target.value)}
-                    onBlur={(e) => setSeedHex(normalizeHex(e.target.value))}
+                    className={`input ${!isValidHex(seedDraft) ? 'input--invalid' : ''}`}
+                    value={seedDraft}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSeedDraft(val);
+                      if (isValidHex(val)) setSeedHex(normalizeHex(val));
+                    }}
+                    onBlur={() => setSeedDraft(seedHex)}
                     style={{ fontFamily: 'var(--font-mono)' }}
                     aria-label="Seed color hex code"
+                    aria-invalid={!isValidHex(seedDraft)}
                   />
                 </div>
                 <div className="plate-eyebrow" style={{ marginBottom: 0 }}>
@@ -240,7 +274,7 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                       <button
                         key={p}
                         type="button"
-                        onClick={() => setSeedHex(p)}
+                        onClick={() => applySeed(p)}
                         aria-label={`Use preset color ${p}`}
                         style={{
                           width: '26px',
@@ -324,8 +358,8 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                   <div
                     style={{
                       width: '61.8%',
-                      background: swatches[0]?.hex,
-                      color: getReadableInk(swatches[0]?.hex || '#FFFFFF'),
+                      background: weightedSwatches[0]?.hex,
+                      color: getReadableInk(weightedSwatches[0]?.hex || '#FFFFFF', true),
                     }}
                   >
                     61.8% Dominant
@@ -333,8 +367,8 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                   <div
                     style={{
                       width: '23.6%',
-                      background: swatches[1]?.hex,
-                      color: getReadableInk(swatches[1]?.hex || '#FFFFFF'),
+                      background: weightedSwatches[1]?.hex,
+                      color: getReadableInk(weightedSwatches[1]?.hex || '#FFFFFF', true),
                     }}
                   >
                     23.6%
@@ -342,8 +376,8 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                   <div
                     style={{
                       width: '14.6%',
-                      background: swatches[2]?.hex,
-                      color: getReadableInk(swatches[2]?.hex || '#FFFFFF'),
+                      background: weightedSwatches[2]?.hex,
+                      color: getReadableInk(weightedSwatches[2]?.hex || '#FFFFFF', true),
                     }}
                   >
                     14.6%
@@ -357,7 +391,7 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
 
       {/* ── 2. WCAG CONTRAST CHECKER ─────────────────────────────────────── */}
       {subTab === 'contrast' && (
-        <div className="workbench-grid">
+        <div role="tabpanel" id="design-panel-contrast" aria-labelledby="design-tab-contrast" className="workbench-grid">
           <aside className="controls-stack">
             <div className="panel">
               <div className="panel__head">
@@ -372,15 +406,21 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="color"
-                      value={normalizeHex(fgHex)}
-                      onChange={(e) => setFgHex(e.target.value.toUpperCase())}
+                      value={fgHex}
+                      onChange={(e) => applyFg(e.target.value)}
                       aria-label="Pick foreground color"
                     />
                     <input
-                      className="input"
-                      value={fgHex}
-                      onChange={(e) => setFgHex(e.target.value)}
-                      onBlur={(e) => setFgHex(normalizeHex(e.target.value))}
+                      className={`input ${!isValidHex(fgDraft) ? 'input--invalid' : ''}`}
+                      value={fgDraft}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFgDraft(val);
+                        if (isValidHex(val)) setFgHex(normalizeHex(val));
+                      }}
+                      onBlur={() => setFgDraft(fgHex)}
+                      aria-label="Foreground hex code"
+                      aria-invalid={!isValidHex(fgDraft)}
                       style={{ fontFamily: 'var(--font-mono)' }}
                     />
                   </div>
@@ -391,15 +431,21 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="color"
-                      value={normalizeHex(bgHex)}
-                      onChange={(e) => setBgHex(e.target.value.toUpperCase())}
+                      value={bgHex}
+                      onChange={(e) => applyBg(e.target.value)}
                       aria-label="Pick background color"
                     />
                     <input
-                      className="input"
-                      value={bgHex}
-                      onChange={(e) => setBgHex(e.target.value)}
-                      onBlur={(e) => setBgHex(normalizeHex(e.target.value))}
+                      className={`input ${!isValidHex(bgDraft) ? 'input--invalid' : ''}`}
+                      value={bgDraft}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBgDraft(val);
+                        if (isValidHex(val)) setBgHex(normalizeHex(val));
+                      }}
+                      onBlur={() => setBgDraft(bgHex)}
+                      aria-label="Background hex code"
+                      aria-invalid={!isValidHex(bgDraft)}
                       style={{ fontFamily: 'var(--font-mono)' }}
                     />
                   </div>
@@ -540,12 +586,14 @@ export default function DesignLab({ onNotify, onOpenFontInBrowser }) {
 
       {/* ── 3. FONT PAIRING & POSTER MATCHER ─────────────────────────────── */}
       {subTab === 'fonts' && (
+        <div role="tabpanel" id="design-panel-fonts" aria-labelledby="design-tab-fonts">
         <FontPairingPosterTab
           key={posterInitialColors ? `${posterInitialColors.bg}-${posterInitialColors.accent}` : 'default'}
           onNotify={onNotify}
           initialCustomColors={posterInitialColors}
           onOpenFontInBrowser={onOpenFontInBrowser}
         />
+        </div>
       )}
     </section>
   );

@@ -71,11 +71,17 @@ export default function ImageLab({ onNotify }) {
   }, [dimensions, cropOrientation]);
 
   useEffect(() => {
+    let cancelled = false;
     const img = new Image();
     img.onload = () => {
-      setDimensions({ width: img.naturalWidth, height: img.naturalHeight });
+      if (!cancelled) {
+        setDimensions({ width: img.naturalWidth, height: img.naturalHeight });
+      }
     };
     img.src = imageSrc;
+    return () => {
+      cancelled = true;
+    };
   }, [imageSrc]);
 
   const handleLoadSample = useCallback((sampleId) => {
@@ -104,8 +110,8 @@ export default function ImageLab({ onNotify }) {
     [onNotify],
   );
 
-  const handleRotateSpiral = useCallback(() => {
-    // Cycles cleanly through all 4 spiral corner orientations
+  const handleCycleCorner = useCallback(() => {
+    // Mirrors horizontally/vertically to cycle the spiral focal eye through all 4 corners.
     if (!flipX && !flipY) {
       setFlipX(true);
     } else if (flipX && !flipY) {
@@ -119,6 +125,9 @@ export default function ImageLab({ onNotify }) {
 
   const handleDownloadCropped = useCallback(() => {
     const img = new Image();
+    img.onerror = () => {
+      onNotify('Could not export crop from this image.');
+    };
     img.onload = () => {
       const sx = (cropRect.left / 100) * img.naturalWidth;
       const sy = (cropRect.top / 100) * img.naturalHeight;
@@ -136,10 +145,14 @@ export default function ImageLab({ onNotify }) {
       link.download = `${base}-golden-${cropOrientation}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-      onNotify(`Exported ${canvas.width}×${canvas.height} Golden crop!`);
+      onNotify(
+        showCropGuide
+          ? `Exported ${canvas.width}×${canvas.height} Golden crop!`
+          : `Exported centered ${canvas.width}×${canvas.height} Golden crop!`,
+      );
     };
     img.src = imageSrc;
-  }, [cropOrientation, cropRect, imageName, imageSrc, onNotify]);
+  }, [cropOrientation, cropRect, imageName, imageSrc, onNotify, showCropGuide]);
 
   const scoreTone =
     analysis.score >= 92 ? 'badge--pass' : analysis.score >= 78 ? 'badge--warn' : 'badge--fail';
@@ -149,9 +162,7 @@ export default function ImageLab({ onNotify }) {
       <div className="plate-header">
         <div>
           <div className="plate-eyebrow">
-            <span>PLATE 01</span>
-            <span>·</span>
-            <span>IMAGE CHECKER &amp; FRAMING</span>
+            <span>02 · IMAGE CHECKER &amp; FRAMING</span>
           </div>
           <h1 className="plate-title">Image Golden Ratio Lab</h1>
         </div>
@@ -178,7 +189,10 @@ export default function ImageLab({ onNotify }) {
                 tabIndex={0}
                 onClick={() => fileInputRef.current?.click()}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
                 }}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -201,7 +215,10 @@ export default function ImageLab({ onNotify }) {
                   type="file"
                   accept="image/*"
                   hidden
-                  onChange={(e) => handleFile(e.target.files?.[0])}
+                  onChange={(e) => {
+                    handleFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
                 />
               </div>
 
@@ -212,6 +229,7 @@ export default function ImageLab({ onNotify }) {
                     <button
                       key={sample.id}
                       type="button"
+                      aria-pressed={activeSample === sample.id}
                       className={`chip ${activeSample === sample.id ? 'is-active' : ''}`}
                       onClick={() => handleLoadSample(sample.id)}
                     >
@@ -233,6 +251,7 @@ export default function ImageLab({ onNotify }) {
                   <button
                     key={m.id}
                     type="button"
+                    aria-pressed={overlayMode === m.id}
                     className={`chip ${overlayMode === m.id ? 'is-active' : ''}`}
                     onClick={() => setOverlayMode(m.id)}
                   >
@@ -244,11 +263,12 @@ export default function ImageLab({ onNotify }) {
               <div className="field">
                 <span className="field__label">Spiral Orientation</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button type="button" className="btn btn--sm" onClick={handleRotateSpiral}>
+                  <button type="button" className="btn btn--sm" onClick={handleCycleCorner}>
                     <RotateCw size={13} /> Cycle Corner
                   </button>
                   <button
                     type="button"
+                    aria-pressed={flipX}
                     className={`btn btn--sm ${flipX ? 'is-active' : ''}`}
                     onClick={() => setFlipX((v) => !v)}
                     aria-label="Flip overlay horizontally"
@@ -257,6 +277,7 @@ export default function ImageLab({ onNotify }) {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={flipY}
                     className={`btn btn--sm ${flipY ? 'is-active' : ''}`}
                     onClick={() => setFlipY((v) => !v)}
                     aria-label="Flip overlay vertically"
@@ -315,6 +336,7 @@ export default function ImageLab({ onNotify }) {
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   type="button"
+                  aria-pressed={showCropGuide}
                   className={`btn btn--sm ${showCropGuide ? 'is-active' : ''}`}
                   onClick={() => setShowCropGuide((v) => !v)}
                   style={{ flex: 1 }}
@@ -326,6 +348,7 @@ export default function ImageLab({ onNotify }) {
               <div className="chip-group">
                 <button
                   type="button"
+                  aria-pressed={cropOrientation === 'landscape'}
                   className={`chip ${cropOrientation === 'landscape' ? 'is-active' : ''}`}
                   onClick={() => setCropOrientation('landscape')}
                 >
@@ -333,6 +356,7 @@ export default function ImageLab({ onNotify }) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={cropOrientation === 'portrait'}
                   className={`chip ${cropOrientation === 'portrait' ? 'is-active' : ''}`}
                   onClick={() => setCropOrientation('portrait')}
                 >
@@ -341,7 +365,8 @@ export default function ImageLab({ onNotify }) {
               </div>
 
               <button type="button" className="btn btn--primary" onClick={handleDownloadCropped}>
-                <Download size={14} /> Export Cropped PNG ({cropRect.pxW}×{cropRect.pxH})
+                <Download size={14} />{' '}
+                {showCropGuide ? 'Export Crop PNG' : 'Export Centered Crop'} ({cropRect.pxW}×{cropRect.pxH})
               </button>
             </div>
           </div>

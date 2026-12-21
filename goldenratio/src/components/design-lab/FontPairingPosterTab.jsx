@@ -9,12 +9,18 @@ import {
 } from 'lucide-react';
 import { FONT_PAIRINGS, PAIRING_STYLES } from '../../constants/fontPairings';
 import { OPEN_SWATCH_BOOK } from '../../constants/swatchBook';
-import { evaluateWcag, getContrastRatio, getReadableInk, normalizeHex } from '../../utils/colorMath';
+import {
+  evaluateWcag,
+  getContrastRatio,
+  getReadableInk,
+  normalizeHex,
+  suggestAccessibleForeground,
+} from '../../utils/colorMath';
 
 const LAYOUT_PRESETS = [
-  { id: 'poster', label: 'Poster 4:5' },
-  { id: 'square', label: 'Square 1:1' },
-  { id: 'landscape', label: 'Wide 16:9' },
+  { id: 'poster', label: 'Poster 4:5', aspectRatio: '4 / 5' },
+  { id: 'square', label: 'Square 1:1', aspectRatio: '1 / 1' },
+  { id: 'landscape', label: 'Wide 16:9', aspectRatio: '16 / 9' },
 ];
 
 const QUICK_PALETTES = [
@@ -109,12 +115,13 @@ export default function FontPairingPosterTab({
 
   const handleShuffleColors = useCallback(() => {
     const bgSw = OPEN_SWATCH_BOOK[Math.floor(Math.random() * OPEN_SWATCH_BOOK.length)];
-    const accentSw = OPEN_SWATCH_BOOK[Math.floor(Math.random() * OPEN_SWATCH_BOOK.length)];
+    const rawAccent = OPEN_SWATCH_BOOK[Math.floor(Math.random() * OPEN_SWATCH_BOOK.length)];
+    const accessibleAccent = suggestAccessibleForeground(rawAccent.hex, bgSw.hex, 3.0);
     setUseSignatureColors(false);
     setCustomBg(bgSw.hex);
-    setCustomInk(getReadableInk(bgSw.hex));
-    setCustomAccent(accentSw.hex);
-    onNotify(`Shuffled: ${bgSw.name} + ${accentSw.name}`);
+    setCustomInk(getReadableInk(bgSw.hex, true));
+    setCustomAccent(accessibleAccent);
+    onNotify(`Shuffled: ${bgSw.name} + ${rawAccent.name}`);
   }, [onNotify]);
 
   const handleCopyNames = useCallback(
@@ -133,10 +140,24 @@ export default function FontPairingPosterTab({
   const handleCopyCss = useCallback(
     async (pair) => {
       const pal = getPaletteForPair(pair);
-      const fonts = [pair.displayName, pair.bodyName, pair.monoName]
-        .filter(Boolean)
-        .filter((v, i, arr) => arr.indexOf(v) === i)
-        .map((n) => `family=${encodeURIComponent(n).replace(/%20/g, '+')}`)
+      const weightEntries = [
+        [pair.displayName, pair.displayWeight || 400],
+        [pair.bodyName, 400],
+        [pair.monoName, 400],
+      ].filter(([name]) => Boolean(name));
+      const grouped = new Map();
+      weightEntries.forEach(([name, w]) => {
+        if (!grouped.has(name)) grouped.set(name, new Set());
+        grouped.get(name).add(w);
+        if (name === pair.bodyName) grouped.get(name).add(600);
+      });
+      const fonts = [...grouped.entries()]
+        .map(([name, wSet]) => {
+          const enc = encodeURIComponent(name).replace(/%20/g, '+');
+          const weights = [...wSet].sort((a, b) => a - b);
+          const suffix = weights.length === 1 && weights[0] === 400 ? '' : `:wght@${weights.join(';')}`;
+          return `family=${enc}${suffix}`;
+        })
         .join('&');
       const css = `/* ${pair.name} (${pair.style} · ${pair.matchScore}% Match) — PHI Atelier */
 @import url('https://fonts.googleapis.com/css2?${fonts}&display=swap');
@@ -426,20 +447,28 @@ export default function FontPairingPosterTab({
               </div>
 
               <div className="chip-group">
-                {QUICK_PALETTES.map((pal) => (
-                  <button
-                    key={pal.name}
-                    type="button"
-                    onClick={() => handleApplyQuickPalette(pal)}
-                    title={`Apply ${pal.name}`}
-                    className="palette-dot-btn"
-                  >
-                    <span style={{ background: pal.bg }} />
-                    <span style={{ background: pal.ink }} />
-                    <span style={{ background: pal.accent }} />
-                    <span className="palette-dot-btn__label">{pal.name}</span>
-                  </button>
-                ))}
+                {QUICK_PALETTES.map((pal) => {
+                  const isActivePal =
+                    !useSignatureColors &&
+                    normalizeHex(customBg) === normalizeHex(pal.bg) &&
+                    normalizeHex(customInk) === normalizeHex(pal.ink) &&
+                    normalizeHex(customAccent) === normalizeHex(pal.accent);
+                  return (
+                    <button
+                      key={pal.name}
+                      type="button"
+                      aria-pressed={isActivePal}
+                      onClick={() => handleApplyQuickPalette(pal)}
+                      title={`Apply ${pal.name}`}
+                      className={`palette-dot-btn ${isActivePal ? 'is-active' : ''}`}
+                    >
+                      <span style={{ background: pal.bg }} />
+                      <span style={{ background: pal.ink }} />
+                      <span style={{ background: pal.accent }} />
+                      <span className="palette-dot-btn__label">{pal.name}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {showSwatchPicker && (
@@ -481,7 +510,7 @@ export default function FontPairingPosterTab({
                     <input
                       className="input"
                       style={{ maxWidth: '240px' }}
-                      placeholder="Search 1,280+ colors..."
+                      placeholder={`Search ${OPEN_SWATCH_BOOK.length.toLocaleString()} colors...`}
                       value={swatchQuery}
                       onChange={(e) => setSwatchQuery(e.target.value)}
                     />
@@ -542,9 +571,23 @@ export default function FontPairingPosterTab({
       <div className="pairing-grid">
         {filteredPairings.map((pair) => {
           const pal = getPaletteForPair(pair);
-          const badgeInk = getReadableInk(pal.accent);
+          const badgeInk = getReadableInk(pal.accent, true);
           const contrast = getContrastRatio(pal.ink, pal.bg);
           const wcag = evaluateWcag(contrast);
+          const liveContrastScore = Math.min(100, Math.round((contrast / 12) * 100));
+          const liveMetrics = pair.matchMetrics
+            ? { ...pair.matchMetrics, contrast: liveContrastScore }
+            : null;
+          const liveMatchScore = liveMetrics
+            ? Math.round(
+                (liveMetrics.contrast +
+                  liveMetrics.harmony +
+                  liveMetrics.legibility +
+                  liveMetrics.trendFit) /
+                  4,
+              )
+            : pair.matchScore;
+          const activeLayout = LAYOUT_PRESETS.find((l) => l.id === layoutId) || LAYOUT_PRESETS[0];
           const titleDisplay = uppercaseTitle ? headline.toUpperCase() : headline;
 
           return (
@@ -556,7 +599,7 @@ export default function FontPairingPosterTab({
                   background: pal.bg,
                   color: pal.ink,
                   borderBottom: `3px solid ${pal.accent}`,
-                  minHeight: layoutId === 'landscape' ? '210px' : layoutId === 'square' ? '245px' : '270px',
+                  aspectRatio: activeLayout.aspectRatio,
                 }}
               >
                 <div>
@@ -649,19 +692,19 @@ export default function FontPairingPosterTab({
                   </div>
 
                   <div className="match-score-pill">
-                    <strong>{pair.matchScore}%</strong>
+                    <strong>{liveMatchScore}%</strong>
                     <span>MATCH</span>
                   </div>
                 </div>
 
                 {/* Compact Visual Match Bars */}
-                {pair.matchMetrics && (
+                {liveMetrics && (
                   <div className="match-bars">
                     {[
-                      ['Contrast', pair.matchMetrics.contrast],
-                      ['Harmony', pair.matchMetrics.harmony],
-                      ['Legibility', pair.matchMetrics.legibility],
-                      ['Style Fit', pair.matchMetrics.trendFit],
+                      ['Contrast', liveMetrics.contrast],
+                      ['Harmony', liveMetrics.harmony],
+                      ['Legibility', liveMetrics.legibility],
+                      ['Style Fit', liveMetrics.trendFit],
                     ].map(([label, val]) => (
                       <div key={label} className="match-bar">
                         <div className="match-bar__head">

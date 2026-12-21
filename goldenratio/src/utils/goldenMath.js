@@ -225,25 +225,29 @@ export function buildGoldenSpiralPath(width, height, iterations = 9) {
     let r;
     if (dir === 0) {
       r = Math.min(h, w);
+      if (r >= w - 0.5) r = w * INV_PHI;
       squares.push({ x, y, size: r, dir });
-      if (i === 0) d += `M ${x} ${y + r} `;
+      if (i === 0) d += `M ${x} ${y + Math.min(r, h)} `;
       d += `A ${r} ${r} 0 0 1 ${x + r} ${y} `;
       x += r;
       w -= r;
     } else if (dir === 1) {
       r = Math.min(w, h);
+      if (r >= h - 0.5) r = h * INV_PHI;
       squares.push({ x, y, size: r, dir });
       d += `A ${r} ${r} 0 0 1 ${x + w} ${y + r} `;
       y += r;
       h -= r;
     } else if (dir === 2) {
       r = Math.min(h, w);
+      if (r >= w - 0.5) r = w * INV_PHI;
       const sx = x + w - r;
       squares.push({ x: sx, y, size: r, dir });
       d += `A ${r} ${r} 0 0 1 ${sx} ${y + h} `;
       w -= r;
     } else {
       r = Math.min(w, h);
+      if (r >= h - 0.5) r = h * INV_PHI;
       const sy = y + h - r;
       squares.push({ x, y: sy, size: r, dir });
       d += `A ${r} ${r} 0 0 1 ${x} ${sy} `;

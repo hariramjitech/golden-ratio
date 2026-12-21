@@ -16,8 +16,36 @@ import {
   inferDaFontTags,
   OPEN_FONTS,
 } from '../../constants/openFonts';
+import { normalizeHex } from '../../utils/colorMath';
 
 const PAGE_SIZE = 24;
+const CATALOG_CACHE_KEY = 'phi-atelier-fontsource-catalog-v1';
+let memoryCatalogCache = null;
+
+function readCachedCatalog() {
+  if (memoryCatalogCache && memoryCatalogCache.length) return memoryCatalogCache;
+  try {
+    const raw = window.sessionStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      memoryCatalogCache = parsed;
+      return parsed;
+    }
+  } catch {
+    // ignore storage quota/privacy errors
+  }
+  return null;
+}
+
+function writeCachedCatalog(items) {
+  memoryCatalogCache = items;
+  try {
+    window.sessionStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage quota/privacy errors
+  }
+}
 
 const TEXT_EFFECTS = [
   { id: 'solid', label: 'Clean' },
@@ -28,8 +56,17 @@ const TEXT_EFFECTS = [
   { id: 'gradient', label: 'Gradient' },
 ];
 
-function getGoogleFontsUrl(familyName) {
-  return `https://fonts.google.com/specimen/${encodeURIComponent(familyName).replace(/%20/g, '+')}`;
+function getFontSpecimenUrl(item) {
+  if (item.type && item.type !== 'google') {
+    return `https://fontsource.org/fonts/${encodeURIComponent(item.id)}`;
+  }
+  return `https://fonts.google.com/specimen/${encodeURIComponent(item.family).replace(/%20/g, '+')}`;
+}
+
+function pickAvailableWeight(weights, preferred = 400) {
+  if (!Array.isArray(weights) || weights.length === 0) return preferred;
+  if (weights.includes(preferred)) return preferred;
+  return [...weights].sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred))[0];
 }
 
 function getFallbackCatalog() {
@@ -39,22 +76,48 @@ function getFallbackCatalog() {
     category: f.category,
     tags: f.tags,
     weights: [400],
+    styles: ['normal'],
+    type: 'google',
     note: f.note,
     url: f.url,
   }));
 }
 
-function loadGoogleFontStylesheet(familyName, weight = 400) {
+function loadGoogleFontStylesheet(familyName, weight = 400, italic = false) {
   const safeId = familyName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const id = `gf-preview-${safeId}`;
-  if (document.getElementById(id)) return;
-  const link = document.createElement('link');
-  link.id = id;
-  link.rel = 'stylesheet';
-  const encoded = encodeURIComponent(familyName).replace(/%20/g, '+');
-  // Request base weight plus italic/bold if available safely via simple fallback query
-  link.href = `https://fonts.googleapis.com/css2?family=${encoded}${weight !== 400 ? `:wght@${weight}` : ''}&display=swap`;
-  document.head.appendChild(link);
+  const variantKey = `${weight}${italic ? 'i' : ''}`;
+  const id = `gf-preview-${safeId}-${variantKey}`;
+  const existing = document.getElementById(id);
+  if (existing) {
+    if (existing.dataset.loaded === 'true') return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(resolve, 2500);
+      const done = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      existing.addEventListener('load', done, { once: true });
+      existing.addEventListener('error', done, { once: true });
+    });
+  }
+
+  return new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    const encoded = encodeURIComponent(familyName).replace(/%20/g, '+');
+    const axis = italic ? `:ital,wght@1,${weight}` : weight !== 400 ? `:wght@${weight}` : '';
+    link.href = `https://fonts.googleapis.com/css2?family=${encoded}${axis}&display=swap`;
+    const timer = window.setTimeout(resolve, 2500);
+    const done = () => {
+      window.clearTimeout(timer);
+      link.dataset.loaded = 'true';
+      resolve();
+    };
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+    document.head.appendChild(link);
+  });
 }
 
 function drawTextLineWithTracking(ctx, text, x, y, trackingPx, align, mode = 'fill') {
@@ -92,8 +155,10 @@ export default function OpenFontsTab({
   initialQuery = '',
   initialTextColor = '',
 }) {
-  const [catalog, setCatalog] = useState(getFallbackCatalog);
-  const [catalogSource, setCatalogSource] = useState('loading');
+  const [catalog, setCatalog] = useState(() => readCachedCatalog() || getFallbackCatalog());
+  const [catalogSource, setCatalogSource] = useState(() =>
+    readCachedCatalog() ? 'live' : 'loading',
+  );
 
   // Primary Controls (always visible, super clean)
   const [previewText, setPreviewText] = useState('DESIGN YOUR VOICE');
@@ -121,13 +186,14 @@ export default function OpenFontsTab({
   const [exportScale, setExportScale] = useState(3); // 2x or 3x crisp PNG
   const [exportingId, setExportingId] = useState(null);
 
-  // Fetch live 1,700+ Fontsource catalog and merge curated DaFont-style tags
+  // Fetch live 1,700+ Fontsource catalog once (cached in memory + sessionStorage)
   useEffect(() => {
+    if (readCachedCatalog()) return undefined;
+
     let active = true;
     const controller = new AbortController();
 
     async function fetchCatalog() {
-      setCatalogSource('loading');
       try {
         const res = await fetch('https://api.fontsource.org/v1/fonts', {
           signal: controller.signal,
@@ -141,7 +207,7 @@ export default function OpenFontsTab({
 
         const mapped = data.map((item) => {
           const cat = item.category || 'sans-serif';
-          const tags = inferDaFontTags(item.family, cat);
+          const tags = inferDaFontTags(item.family, cat, item.id);
           const curatedNote = CURATED_NOTE_BY_ID.get(item.id);
           return {
             id: item.id,
@@ -149,16 +215,19 @@ export default function OpenFontsTab({
             category: cat,
             tags,
             weights: Array.isArray(item.weights) && item.weights.length ? item.weights : [400],
+            styles: Array.isArray(item.styles) && item.styles.length ? item.styles : ['normal'],
+            type: item.type || 'google',
             note:
               curatedNote ||
               `${item.weights?.length || 1} wt · ${(item.subsets || ['latin']).slice(0, 2).join(', ')}`,
-            url: getGoogleFontsUrl(item.family),
+            url: getFontSpecimenUrl(item),
             rank: curatedIndex.has(item.id) ? curatedIndex.get(item.id) : 10000,
           };
         });
 
         // Sort curated rare/display fonts first, then alphabetically
         mapped.sort((a, b) => a.rank - b.rank || a.family.localeCompare(b.family));
+        writeCachedCatalog(mapped);
         setCatalog(mapped);
         setCatalogSource('live');
       } catch {
@@ -202,15 +271,24 @@ export default function OpenFontsTab({
 
   // Dynamically load stylesheets only for visible fonts
   useEffect(() => {
-    visibleFonts.forEach((f) => loadGoogleFontStylesheet(f.family));
-  }, [visibleFonts]);
+    visibleFonts.forEach((f) => {
+      const wt = pickAvailableWeight(f.weights, 400);
+      loadGoogleFontStylesheet(f.family, wt, specItalic && f.styles?.includes('italic'));
+    });
+  }, [specItalic, visibleFonts]);
 
   const handleCopyCss = useCallback(
     async (font) => {
       const slug = encodeURIComponent(font.family).replace(/%20/g, '+');
+      const wt = pickAvailableWeight(font.weights, 400);
+      const axis = specItalic
+        ? `:ital,wght@1,${wt}`
+        : wt !== 400
+          ? `:wght@${wt}`
+          : '';
       const fallback =
         font.category === 'monospace' ? 'monospace' : font.category === 'serif' ? 'serif' : 'sans-serif';
-      const snippet = `@import url('https://fonts.googleapis.com/css2?family=${slug}&display=swap');\nfont-family: '${font.family}', ${fallback};`;
+      const snippet = `@import url('https://fonts.googleapis.com/css2?family=${slug}${axis}&display=swap');\nfont-family: '${font.family}', ${fallback};\nfont-weight: ${wt};${specItalic ? '\nfont-style: italic;' : ''}`;
       try {
         await navigator.clipboard.writeText(snippet);
         onNotify(`Copied CSS for ${font.family}`);
@@ -218,7 +296,7 @@ export default function OpenFontsTab({
         onNotify(`font-family: '${font.family}'`);
       }
     },
-    [onNotify],
+    [onNotify, specItalic],
   );
 
   /**
@@ -227,7 +305,10 @@ export default function OpenFontsTab({
    */
   const renderFontCanvas = useCallback(
     async (font) => {
-      loadGoogleFontStylesheet(font.family);
+      const weight = pickAvailableWeight(font.weights, 400);
+      const useTrueItalic = specItalic && (font.styles ? font.styles.includes('italic') : true);
+      await loadGoogleFontStylesheet(font.family, weight, useTrueItalic);
+
       const fallback =
         font.category === 'monospace'
           ? 'monospace'
@@ -235,53 +316,72 @@ export default function OpenFontsTab({
             ? 'serif'
             : 'sans-serif';
       const fontStack = `'${font.family}', ${fallback}`;
-      const rawText = (previewText || '').trim() || font.family;
+      const rawText = (previewText || '').trim() || 'DESIGN YOUR VOICE';
       const formatted = specUppercase ? rawText.toUpperCase() : rawText;
       const lines = formatted.split(/\r?\n/).map((l) => l.trimEnd());
-      const renderSize = Math.max(64, Math.round(fontSize * exportScale));
+      let renderSize = Math.max(64, Math.round(fontSize * exportScale));
       const stylePrefix = specItalic ? 'italic ' : '';
-      const trackingPx = renderSize * trackingEm;
-      const lineStep = renderSize * lineHeightVal;
 
       if (document.fonts && document.fonts.load) {
         try {
-          await document.fonts.load(`${stylePrefix}400 ${renderSize}px "${font.family}"`);
+          await document.fonts.load(`${stylePrefix}${weight} ${renderSize}px "${font.family}"`);
           await document.fonts.ready;
         } catch {
           // proceed safely
         }
       }
 
-      const probe = document.createElement('canvas').getContext('2d');
-      probe.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
+      const measureLayout = (size) => {
+        const probe = document.createElement('canvas').getContext('2d');
+        probe.font = `${stylePrefix}${weight} ${size}px ${fontStack}`;
+        const trackingPx = size * trackingEm;
+        const lineStep = size * lineHeightVal;
 
-      let maxLineW = 100;
-      let topPadExtra = Math.round(renderSize * 0.25);
-      let bottomPadExtra = Math.round(renderSize * 0.25);
+        let maxLineW = 100;
+        let topPadExtra = Math.round(size * 0.25);
+        let bottomPadExtra = Math.round(size * 0.25);
 
-      lines.forEach((line, idx) => {
-        const safeLine = line || ' ';
-        const w = measureTrackedWidth(probe, safeLine, trackingPx);
-        if (w > maxLineW) maxLineW = w;
-        const m = probe.measureText(safeLine);
-        if (idx === 0 && typeof m.actualBoundingBoxAscent === 'number') {
-          topPadExtra = Math.max(topPadExtra, Math.ceil(m.actualBoundingBoxAscent * 0.24));
-        }
-        if (idx === lines.length - 1 && typeof m.actualBoundingBoxDescent === 'number') {
-          bottomPadExtra = Math.max(bottomPadExtra, Math.ceil(m.actualBoundingBoxDescent * 1.2));
-        }
-      });
+        lines.forEach((line, idx) => {
+          const safeLine = line || ' ';
+          const w = measureTrackedWidth(probe, safeLine, trackingPx);
+          if (w > maxLineW) maxLineW = w;
+          const m = probe.measureText(safeLine);
+          if (idx === 0 && typeof m.actualBoundingBoxAscent === 'number') {
+            topPadExtra = Math.max(topPadExtra, Math.ceil(m.actualBoundingBoxAscent * 0.24));
+          }
+          if (idx === lines.length - 1 && typeof m.actualBoundingBoxDescent === 'number') {
+            bottomPadExtra = Math.max(bottomPadExtra, Math.ceil(m.actualBoundingBoxDescent * 1.2));
+          }
+        });
 
-      const fxExtra = effectId === 'glow' ? Math.round(renderSize * 0.35) : effectId === 'retro3d' || effectId === 'shadow' ? Math.round(renderSize * 0.14) : 0;
-      const padX = Math.round(renderSize * 0.32) + fxExtra;
-      const padTop = Math.round(renderSize * 0.24) + topPadExtra + fxExtra;
-      const padBottom = Math.round(renderSize * 0.2) + bottomPadExtra + fxExtra;
+        const fxExtra =
+          effectId === 'glow'
+            ? Math.round(size * 0.38)
+            : effectId === 'shadow'
+              ? Math.round(size * 0.24)
+              : effectId === 'retro3d'
+                ? Math.round(size * 0.14)
+                : 0;
+        const padX = Math.round(size * 0.32) + fxExtra;
+        const padTop = Math.round(size * 0.24) + topPadExtra + fxExtra;
+        const padBottom = Math.round(size * 0.2) + bottomPadExtra + fxExtra;
+        const rawW = Math.ceil(maxLineW + padX * 2);
+        const rawH = Math.ceil(padTop + size + (lines.length - 1) * lineStep + padBottom);
+        return { trackingPx, lineStep, padX, padTop, padBottom, rawW, rawH };
+      };
 
-      const canvasW = Math.min(4096, Math.max(180, Math.ceil(maxLineW + padX * 2)));
-      const canvasH = Math.min(
-        4096,
-        Math.max(120, Math.ceil(padTop + renderSize + (lines.length - 1) * lineStep + padBottom)),
-      );
+      let layout = measureLayout(renderSize);
+      const MAX_DIM = 4096;
+      if (layout.rawW > MAX_DIM || layout.rawH > MAX_DIM) {
+        const shrink = Math.min(MAX_DIM / layout.rawW, MAX_DIM / layout.rawH);
+        renderSize = Math.max(24, Math.floor(renderSize * shrink * 0.98));
+        layout = measureLayout(renderSize);
+        onNotify?.('Text was very wide/tall — auto-scaled to fit 4096px max canvas.');
+      }
+
+      const { trackingPx, lineStep, padX, padTop, padBottom, rawW, rawH } = layout;
+      const canvasW = Math.min(MAX_DIM, Math.max(180, rawW));
+      const canvasH = Math.min(MAX_DIM, Math.max(120, rawH));
 
       const canvas = document.createElement('canvas');
       canvas.width = canvasW;
@@ -295,7 +395,7 @@ export default function OpenFontsTab({
         ctx.fillRect(0, 0, canvasW, canvasH);
       }
 
-      ctx.font = `${stylePrefix}400 ${renderSize}px ${fontStack}`;
+      ctx.font = `${stylePrefix}${weight} ${renderSize}px ${fontStack}`;
       ctx.textBaseline = 'alphabetic';
       ctx.lineJoin = 'round';
       ctx.miterLimit = 2;
@@ -369,6 +469,7 @@ export default function OpenFontsTab({
       exportScale,
       fontSize,
       lineHeightVal,
+      onNotify,
       previewText,
       specItalic,
       specUppercase,
@@ -406,27 +507,38 @@ export default function OpenFontsTab({
   const handleCopyPngToClipboard = useCallback(
     async (font) => {
       setExportingId(`copy-${font.id}`);
+      const suffix = transparentExport ? 'no-bg' : 'solid';
+      const fxSuffix = effectId !== 'solid' ? `-${effectId}` : '';
+      const filename = `${font.id}${fxSuffix}-${suffix}.png`;
+      let canvas = null;
       try {
-        const canvas = await renderFontCanvas(font);
+        canvas = await renderFontCanvas(font);
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (blob && navigator.clipboard && typeof window.ClipboardItem === 'function') {
           await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
           onNotify(`Copied PNG (${font.family}) — press Ctrl+V in Canva!`);
         } else {
-          // Graceful fallback: download file directly
           const link = document.createElement('a');
-          link.download = `${font.id}-no-bg.png`;
+          link.download = filename;
           link.href = canvas.toDataURL('image/png');
           link.click();
           onNotify('Clipboard image blocked — downloaded PNG instead!');
         }
       } catch {
-        onNotify('Clipboard image blocked — use PNG (No BG) to download!');
+        if (canvas) {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          onNotify('Clipboard image blocked — downloaded PNG instead!');
+        } else {
+          onNotify('Could not export PNG — please try again.');
+        }
       } finally {
         setExportingId(null);
       }
     },
-    [onNotify, renderFontCanvas],
+    [effectId, onNotify, renderFontCanvas, transparentExport],
   );
 
   const getPreviewEffectStyle = () => {
@@ -492,7 +604,7 @@ export default function OpenFontsTab({
             <span className="badge badge--pass">
               {catalogSource === 'loading' && (
                 <>
-                  <Loader2 size={11} /> Loading 1,700+…
+                  <Loader2 size={11} className="spin" /> Loading 1,700+…
                 </>
               )}
               {catalogSource === 'live' && `${catalog.length.toLocaleString()} fonts`}
@@ -571,29 +683,38 @@ export default function OpenFontsTab({
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '40px' }}>
                 <input
                   type="color"
-                  value={textColor}
+                  value={normalizeHex(textColor)}
                   onChange={(e) => setTextColor(e.target.value.toUpperCase())}
                   aria-label="Text color"
                 />
                 <div className="seg-toggle" role="group" aria-label="Preview background">
                   <button
                     type="button"
+                    aria-pressed={previewSurface === 'checker'}
                     className={`seg-toggle__btn ${previewSurface === 'checker' ? 'is-active' : ''}`}
-                    onClick={() => setPreviewSurface('checker')}
+                    onClick={() => {
+                      setPreviewSurface('checker');
+                      if (textColor === '#F6F3EC' || textColor === '#FFFFFF') setTextColor('#181615');
+                    }}
                     title="Checkerboard shows transparent no-BG export"
                   >
                     No BG
                   </button>
                   <button
                     type="button"
+                    aria-pressed={previewSurface === 'light'}
                     className={`seg-toggle__btn ${previewSurface === 'light' ? 'is-active' : ''}`}
-                    onClick={() => setPreviewSurface('light')}
+                    onClick={() => {
+                      setPreviewSurface('light');
+                      if (textColor === '#F6F3EC' || textColor === '#FFFFFF') setTextColor('#181615');
+                    }}
                     title="Light preview"
                   >
                     Light
                   </button>
                   <button
                     type="button"
+                    aria-pressed={previewSurface === 'dark'}
                     className={`seg-toggle__btn ${previewSurface === 'dark' ? 'is-active' : ''}`}
                     onClick={() => {
                       setPreviewSurface('dark');
@@ -827,7 +948,7 @@ export default function OpenFontsTab({
                     key={lib.name}
                     href={lib.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="font-lib-card"
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -877,6 +998,8 @@ export default function OpenFontsTab({
                 ? 'serif'
                 : 'sans-serif';
           const isExporting = exportingId === font.id;
+          const isCopying = exportingId === `copy-${font.id}`;
+          const isBusy = isExporting || isCopying;
 
           return (
             <article key={font.id} className="specimen-row">
@@ -903,17 +1026,17 @@ export default function OpenFontsTab({
                   <button
                     type="button"
                     className="btn btn--sm"
-                    disabled={isExporting || exportingId === `copy-${font.id}`}
+                    disabled={isBusy}
                     onClick={() => handleCopyPngToClipboard(font)}
                     title="Copy transparent PNG to clipboard — paste straight into Canva (Ctrl+V)"
                   >
-                    {exportingId === `copy-${font.id}` ? <Loader2 size={12} /> : <ClipboardCopy size={12} />}
+                    {isCopying ? <Loader2 size={12} className="spin" /> : <ClipboardCopy size={12} />}
                     Copy PNG
                   </button>
                   <button
                     type="button"
                     className="btn btn--sm btn--primary"
-                    disabled={isExporting}
+                    disabled={isBusy}
                     onClick={() => handleExportTransparentPng(font)}
                     title={
                       transparentExport
@@ -921,16 +1044,16 @@ export default function OpenFontsTab({
                         : 'Download PNG with solid background'
                     }
                   >
-                    {isExporting ? <Loader2 size={13} /> : <Download size={13} />}
+                    {isExporting ? <Loader2 size={13} className="spin" /> : <Download size={13} />}
                     {transparentExport ? 'PNG (No BG)' : 'Save PNG'}
                   </button>
                   <a
                     href={font.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="btn btn--sm btn--icon"
-                    title={`Open ${font.family} on Google Fonts`}
-                    aria-label={`Open ${font.family} on Google Fonts`}
+                    title={`Open ${font.family} specimen`}
+                    aria-label={`Open ${font.family} specimen`}
                   >
                     <ExternalLink size={13} />
                   </a>
