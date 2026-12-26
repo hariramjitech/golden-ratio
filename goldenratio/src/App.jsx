@@ -11,7 +11,6 @@ import Toast from './components/shared/Toast';
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState('');
-  
 
   // Handoff state when jumping from Pairings to Fonts for Transparent PNG export
   const [fontHandoff, setFontHandoff] = useState({ query: '', color: '', seq: 0 });
